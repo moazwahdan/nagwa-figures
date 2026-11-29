@@ -614,23 +614,25 @@ input[type=range] { accent-color: var(--accent); }
 .planes-col b { font-size:13px; }
 
 /* Statistics data tables: fit the inspector width instead of overflowing it */
-:is([data-chart-inspector="pie"],[data-chart-inspector="stem"]) .chart-table { table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 3px 4px; }
-:is([data-chart-inspector="pie"],[data-chart-inspector="stem"]) .chart-table th { font-size: 11px; font-weight: 600; color: var(--muted, #6b7280); text-align: center; }
-:is([data-chart-inspector="pie"],[data-chart-inspector="stem"]) .chart-table td { padding: 0; min-width: 0; }
-:is([data-chart-inspector="pie"],[data-chart-inspector="stem"]) .chart-table input, :is([data-chart-inspector="pie"],[data-chart-inspector="stem"]) .chart-table select { width: 100%; min-width: 0; box-sizing: border-box; padding: 5px 6px; font-size: 12px; }
-:is([data-chart-inspector="pie"],[data-chart-inspector="stem"]) .chart-table .icon-btn { width: 100%; padding: 4px 0; }
-:is([data-chart-inspector="pie"],[data-chart-inspector="stem"]) .chart-table th:last-child, :is([data-chart-inspector="pie"],[data-chart-inspector="stem"]) .chart-table td:last-child { width: 28px; }
+[data-chart-inspector] .chart-table { table-layout: fixed; width: 100%; border-collapse: separate; border-spacing: 3px 4px; }
+[data-chart-inspector] .chart-table th { font-size: 11px; font-weight: 600; color: var(--muted, #6b7280); text-align: center; }
+[data-chart-inspector] .chart-table td { padding: 0; min-width: 0; }
+[data-chart-inspector] .chart-table input, [data-chart-inspector] .chart-table select { width: 100%; min-width: 0; box-sizing: border-box; padding: 5px 6px; font-size: 12px; }
+[data-chart-inspector] .chart-table .icon-btn { width: 100%; padding: 4px 0; }
+[data-chart-inspector] .chart-table th:last-child, [data-chart-inspector] .chart-table td:last-child { width: 28px; }
 [data-chart-inspector="pie"] .chart-table th:nth-child(3), [data-chart-inspector="pie"] .chart-table td:nth-child(3) { width: 15%; }
 [data-chart-inspector="pie"] .chart-table th:nth-child(4), [data-chart-inspector="pie"] .chart-table td:nth-child(4) { width: 22%; }
 [data-chart-inspector="stem"] .chart-table th:first-child, [data-chart-inspector="stem"] .chart-table td:first-child { width: 22%; }
+[data-chart-inspector] .chart-table input[type="checkbox"] { width: auto; }
 
-/* Pie rows: names on the first line, value / colour / delete on the second, so nothing is squeezed */
-[data-chart-inspector="pie"] .chart-table thead { display: none; }
-[data-chart-inspector="pie"] .chart-table, [data-chart-inspector="pie"] .chart-table tbody { display: block; }
-[data-chart-inspector="pie"] .chart-table tr { display: grid; grid-template-columns: 1fr 1.4fr 28px; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border, #e5e7eb); }
-[data-chart-inspector="pie"] .chart-table td { width: auto !important; }
-[data-chart-inspector="pie"] .chart-table td:nth-child(1) { grid-column: 1 / 4; grid-row: 1; }
-[data-chart-inspector="pie"] .chart-table td:nth-child(2) { grid-column: 1 / 4; grid-row: 2; }
-[data-chart-inspector="pie"] .chart-table td:nth-child(3) { grid-column: 1; grid-row: 3; }
-[data-chart-inspector="pie"] .chart-table td:nth-child(4) { grid-column: 2; grid-row: 3; }
-[data-chart-inspector="pie"] .chart-table td:nth-child(5) { grid-column: 3; grid-row: 3; }
+/* Pie / bar rows: names on the first line, value / colour / delete on the second, so nothing is squeezed */
+:is([data-chart-inspector="pie"],[data-chart-inspector="bar"]) .chart-table thead { display: none; }
+:is([data-chart-inspector="pie"],[data-chart-inspector="bar"]) .chart-table, :is([data-chart-inspector="pie"],[data-chart-inspector="bar"]) .chart-table tbody { display: block; }
+:is([data-chart-inspector="pie"],[data-chart-inspector="bar"]) .chart-table tr { display: grid; grid-template-columns: 1fr 1.4fr 28px; gap: 4px; padding: 6px 3px 6px 0; border-bottom: 1px solid var(--border, #e5e7eb); }
+:is([data-chart-inspector="pie"],[data-chart-inspector="bar"]) .chart-table td { width: auto !important; }
+:is([data-chart-inspector="pie"],[data-chart-inspector="bar"]) .chart-table td:nth-child(1) { grid-column: 1 / 4; grid-row: 1; }
+:is([data-chart-inspector="pie"],[data-chart-inspector="bar"]) .chart-table td:nth-child(2) { grid-column: 1 / 4; grid-row: 2; }
+:is([data-chart-inspector="pie"],[data-chart-inspector="bar"]) .chart-table td:nth-child(3) { grid-column: 1; grid-row: 3; }
+:is([data-chart-inspector="pie"],[data-chart-inspector="bar"]) .chart-table td:nth-child(4) { grid-column: 2; grid-row: 3; }
+:is([data-chart-inspector="pie"],[data-chart-inspector="bar"]) .chart-table td:nth-child(5) { grid-column: 3; grid-row: 3; }
+[data-chart-inspector] input[type="range"] { width: 100%; max-width: 100%; margin-left: 0; margin-right: 0; box-sizing: border-box; }
