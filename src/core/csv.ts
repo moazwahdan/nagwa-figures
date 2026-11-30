@@ -2,6 +2,7 @@ import { customNameKey, type CustomShape } from './customShapes';
 import { cloneScene } from './sceneClone';
 import type { StyleSettings } from './types';
 import { SHAPE_DEFS } from './shapes2d';
+import { CHART_CANVAS } from './charts';
 import { CANVAS_PRESETS, canvasLimitError } from './imageFrames';
 import { DEFAULT_CANVAS, DEFAULT_STYLE, newShape, geometryOf, syncArrays } from './scene';
 import { fitScene } from './world';
@@ -86,7 +87,7 @@ export function previewCsv(text:string,custom:CustomShape[]=[],baseStyle:StyleSe
       s.sides=s.sides.map((label,i)=>({...label,text:formatNumber(g.solid?g.solid.edges[i].length:Math.hypot(g.points[i].x-g.points[(i+1)%g.points.length].x,g.points[i].y-g.points[(i+1)%g.points.length].y))}));
       if(s.solid)for(const guide of g.solid!.guides){s.solid.labels[guide.key].text=formatNumber(guide.length);if(guide.key==='height')s.solid.showHeight=true;else if(guide.key==='radius')s.solid.showRadius=true;else s.solid.showDiagonal=true;}
     }
-    let canvas={...DEFAULT_CANVAS};
+    let canvas=s.chart?{...CHART_CANVAS[s.chart.kind]}:{...DEFAULT_CANVAS};
     if(fields.canvas_size){const pair=CANVAS_PRESETS[fields.canvas_size];if(!pair)throw new Error('canvas_size: portrait, landscape or square.');canvas={...pair};}
     if(!!fields.canvas_width!==!!fields.canvas_height)throw new Error('Supply both canvas_width and canvas_height.');
     if(fields.canvas_width){canvas={w:number(fields.canvas_width,'canvas_width'),h:number(fields.canvas_height,'canvas_height')};const err=canvasLimitError(canvas.w,canvas.h);if(err)throw new Error(err);}

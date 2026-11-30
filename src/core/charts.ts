@@ -43,6 +43,11 @@ const LABELS: Record<ChartKind, [string, string]> = {
   stem: ['Stem-and-leaf plot', 'Stems and leaves in a table, with an optional boxed key.'],
 };
 
+/** Canvas a chart gets when it is the first shape of an image (px). Charts keep text at paper size, so they need room. */
+export const CHART_CANVAS: Record<'bar' | 'line' | 'dot' | 'pie' | 'stem', { w: number; h: number }> = {
+  bar: { w: 440, h: 360 }, line: { w: 420, h: 580 }, dot: { w: 540, h: 250 }, pie: { w: 420, h: 380 }, stem: { w: 700, h: 380 },
+};
+
 export const CHART_DEFS: ShapeDef[] = (['bar', 'line', 'dot', 'pie', 'stem'] as const).map((kind) => ({
   id: `chart-${kind}`,
   kind: 'chart' as const,

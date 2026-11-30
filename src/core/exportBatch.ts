@@ -31,7 +31,8 @@ export async function exportBatchZip(ratio: number, onProgress: (done: number, t
     }
     add(`${name}/${name}.figure.json`, strToU8(JSON.stringify(documentFor(project.scene, { ...project.settings, fileName: name }), null, 2)));
     onProgress(i + 1, rows.length, name);
-    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    /* Yield to the page between images. A MessageChannel is not slowed down in background tabs the way setTimeout(0) is. */
+    await new Promise<void>(resolve => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); resolve(); }; c.port2.postMessage(0); });
   }
   add('batch.figure.json', strToU8(workspace));
   add('manifest.json', strToU8(JSON.stringify(rows.map((r, i) => ({ image: i + 1, sourceRow: r.sourceRow, id: r.name, reviewed: r.reviewed, width: r.project.scene.canvas.w, height: r.project.scene.canvas.h })), null, 2)));

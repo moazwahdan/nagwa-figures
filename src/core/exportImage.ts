@@ -91,7 +91,8 @@ export async function svgToPdf(svgString: string, w: number, h: number): Promise
   document.body.appendChild(container);
 
   try {
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    /* Let the browser lay the SVG out. requestAnimationFrame never fires in a background tab, so a short timer is the fallback (otherwise a batch export stalls when the user switches tabs). */
+    await new Promise<void>((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 40); });
     inlineSvgUsePaths(svgElement);
     const converted = await convertSvgTextToPaths(svgElement);
     for (const st of Array.from(svgElement.querySelectorAll('style'))) st.remove();
