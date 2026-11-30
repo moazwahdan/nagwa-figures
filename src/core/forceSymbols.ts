@@ -1,4 +1,4 @@
-import { AR_MAP, localizeName, toArabicDigits, type LabelStyle } from './labels';
+import { AR_MAP, isLatinInArabic, localizeName, toArabicDigits, type LabelStyle } from './labels';
 import type { ConLine, Lang } from './types';
 
 /** Choices for the symbol written on a force arrow. */
@@ -28,7 +28,7 @@ export function forceSymbolParts(sym: string, lang: Lang, style: LabelStyle): { 
   const m = /^F(\d+)?$/.exec(sym);
   if (m) {
     const sub = m[1] ? (lang === 'ar' ? toArabicDigits(m[1]) : m[1]) : undefined;
-    return { text: lang === 'ar' ? 'ق' : 'F', sub };
+    return { text: lang === 'ar' && !isLatinInArabic() ? 'ق' : 'F', sub };
   }
   return { text: localizeName(sym, lang, 'upper', style) };
 }

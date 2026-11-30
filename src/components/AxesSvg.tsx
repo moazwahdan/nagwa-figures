@@ -5,7 +5,7 @@ import { toUnits } from '../core/scene';
 import { toPx } from '../core/world';
 import { labelSize } from '../core/labelSizing';
 import { ARROW_TO_STROKE, DOT_TO_STROKE } from '../core/paper';
-import { formatNumber, localizeFunctionLabel, localizeName, renderSymbol, toArabicDigits } from '../core/labels';
+import { formatNumber, isLatinInArabic, localizeFunctionLabel, localizeName, renderSymbol, toArabicDigits } from '../core/labels';
 import { clipRange, curveGeometry } from '../core/functions';
 import { Txt } from './FigureText';
 export function AxesSvg({data,shape:s,lang,interactive,lockAll,tool}:{data:SceneData;shape:ShapeInstance;lang:Lang;interactive:boolean;lockAll:boolean;tool?:AxesTool|null}){
@@ -28,7 +28,7 @@ export function AxesSvg({data,shape:s,lang,interactive,lockAll,tool}:{data:Scene
     axisLines.push(<line key={r.key} data-axis={r.key} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#000" strokeWidth={stroke}/>);
     if(r.min<0){axisLines.push(<line key={r.key+'-pad'} x1={p.x} y1={p.y} x2={pTip.x+u.x*arrowLen} y2={pTip.y+u.y*arrowLen} stroke="#000" strokeWidth={stroke}/>);head(pTip,{x:-u.x,y:-u.y},r.key+'-');}
     if(r.max>0){axisLines.push(<line key={r.key+'+pad'} x1={q.x} y1={q.y} x2={qTip.x-u.x*arrowLen} y2={qTip.y-u.y*arrowLen} stroke="#000" strokeWidth={stroke}/>);head(qTip,u,r.key+'+');}
-    texts.push(txt('axis:'+r.key,{x:qTip.x+u.x*fs*.7,y:qTip.y+u.y*fs*.7},lang==='ar'?({x:'س',y:'ص',z:'ع'}[r.key]):r.key,fs));
+    texts.push(txt('axis:'+r.key,{x:qTip.x+u.x*fs*.7,y:qTip.y+u.y*fs*.7},lang==='ar'&&!isLatinInArabic()?({x:'س',y:'ص',z:'ع'}[r.key]):r.key,fs));
     const scale=axisTick(a,r.key);
     if(a.grid||a.numbers)for(const mark of axisTickMarks(r.min,r.max,scale.spacing,scale.steps)){
       const at=P({...zero,[r.key]:mark.geo});

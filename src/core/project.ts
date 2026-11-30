@@ -134,6 +134,7 @@ export function parseProjectText(text: string): ProjectDocument {
   for (const k of ['dAsHamza','italicLetters']) if (typeof d.style[k] !== 'boolean') fail();
   if (d.style.arabicTatweel !== undefined && typeof d.style.arabicTatweel !== 'boolean') fail();
   if (d.style.alefForm !== undefined && d.style.alefForm !== 'hamza' && d.style.alefForm !== 'loop') fail();
+  if (d.style.latinInArabic !== undefined && typeof d.style.latinInArabic !== 'boolean') fail();
   if (d.style.arabicTatweel === undefined) d.style.arabicTatweel = false;
   if (d.style.alefForm === undefined) d.style.alefForm = 'hamza';
   // Resolve every reference before touching the current project (also rejects cycles).

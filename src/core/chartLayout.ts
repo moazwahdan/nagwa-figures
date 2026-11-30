@@ -3,7 +3,7 @@ import { toUnits } from './scene';
 import { toPx } from './world';
 import { labelSize } from './labelSizing';
 import { ARROW_TO_STROKE, DOT_TO_STROKE } from './paper';
-import { formatNumber, toArabicDigits } from './labels';
+import { formatNumber, isLatinInArabic, toArabicDigits } from './labels';
 import { GRID_COLOR, INK_COLOR } from './palette';
 import { pieLayout, stemLayout } from './chartLayoutStat';
 
@@ -114,8 +114,8 @@ export function chartLayout(data: SceneData, s: ShapeInstance, lang: Lang): Char
   if (yAxis) axisTo(ya, yb, ey, c.arrows);
   const xTip = add(xb, ex, c.arrows ? ext : 0), yTip = add(yb, ey, c.arrows ? ext : 0);
   if (c.showAxisNames && c.kind === 'line') {
-    text('ct:axis:x', add(xTip, ex, fs * 0.8), lang === 'ar' ? 'س' : 'x', fs, { italic: true });
-    text('ct:axis:y', add(yTip, ey, fs * 0.8), lang === 'ar' ? 'ص' : 'y', fs, { italic: true });
+    text('ct:axis:x', add(xTip, ex, fs * 0.8), lang === 'ar' && !isLatinInArabic() ? 'س' : 'x', fs, { italic: true });
+    text('ct:axis:y', add(yTip, ey, fs * 0.8), lang === 'ar' && !isLatinInArabic() ? 'ص' : 'y', fs, { italic: true });
   }
 
   if (c.frame) for (const [a, b] of [[[L, B], [R, B]], [[R, B], [R, Tp]], [[R, Tp], [L, Tp]], [[L, Tp], [L, B]]] as const) out.axes.push({ a: pt(P(a[0], a[1])), b: pt(P(b[0], b[1])) });

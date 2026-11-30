@@ -227,6 +227,8 @@ export interface StyleSettings {
   arabicTatweel: boolean;
   /** Arabic A: hamza أ, or the looped alif used in some exam figures. */
   alefForm: 'hamza' | 'loop';
+  /** The Arabic image uses English digits, letters and symbols (1 2 3, A B C, x y, F, f(x)). Omitted = false. */
+  latinInArabic?: boolean;
 }
 
 export interface CanvasSize {

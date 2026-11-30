@@ -3,7 +3,7 @@ import { FONT_AR, FONT_EN } from './fonts';
 import { dataForLang, geometryOf, placeShape, toUnits } from './scene';
 import { axisNumberSize, axisTick, axisTickMarks, axisRayHidden, axisUsesTickUnit, clipAxisLine, equationGeometry, planeOrder, projectAxes, ranges } from './axes';
 import { chartLayout } from './chartLayout';
-import { formatNumber, localizeFunctionLabel, localizeName as localizeVertexName, renderSymbol, toArabicDigits } from './labels';
+import { formatNumber, isLatinInArabic, localizeFunctionLabel, localizeName as localizeVertexName, renderSymbol, toArabicDigits } from './labels';
 import { curveGeometry } from './functions';
 import { ARROW_TO_STROKE } from './paper';
 import { setInkFit } from './world';
@@ -157,7 +157,7 @@ function addAxesInk(add: (x: number, y: number) => void, data: SceneData, s: Sha
       add(bx - dir.y * hw, by + dir.x * hw); add(bx + dir.y * hw, by - dir.x * hw);
     }
     add(p.x, p.y); add(q.x, q.y);
-    glyph('axis:' + r.key, { x: qTip.x + u.x * fs * 0.7, y: qTip.y + u.y * fs * 0.7 }, lang === 'ar' ? ({ x: 'س', y: 'ص', z: 'ع' } as Record<string, string>)[r.key] : r.key, fs);
+    glyph('axis:' + r.key, { x: qTip.x + u.x * fs * 0.7, y: qTip.y + u.y * fs * 0.7 }, lang === 'ar' && !isLatinInArabic() ? ({ x: 'س', y: 'ص', z: 'ع' } as Record<string, string>)[r.key] : r.key, fs);
     const scale = axisTick(a, r.key);
     if (a.grid || a.numbers) for (const mark of axisTickMarks(r.min, r.max, scale.spacing, scale.steps)) {
       const at = P({ ...zero, [r.key]: mark.geo });

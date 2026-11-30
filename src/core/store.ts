@@ -9,6 +9,7 @@ import type { AnchorKey, DrawingKit, Lang, ProjectSettings, Vec, CanvasSize, Con
 import { lockedPaperInk } from './paper';
 import { cropViewBox, inkBoundsPx } from './crop';
 import { growRoom } from './imageFrames';
+import { setLatinInArabic } from './labels';
 import './crop';
 import { fitScene, followShape, ownerOfDef, ownerOfRef, pruneUnresolved } from './world';
 
@@ -569,3 +570,7 @@ function ownerCache(d: SceneData, pointId: string): string | undefined {
   const p = d.points.find((q) => q.id === pointId);
   return p ? ownerOfDef(d, p.def) : undefined;
 }
+
+/* Keep the "English digits & symbols in the Arabic image" switch in step with the project style. Registered at module load, so it runs before any component re-renders. */
+setLatinInArabic(!!useStore.getState().style.latinInArabic);
+useStore.subscribe((s) => setLatinInArabic(!!s.style.latinInArabic));

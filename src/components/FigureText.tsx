@@ -1,5 +1,5 @@
 import { ALEF_GLYPH, FONT_ALEF, FONT_AR, FONT_EN } from '../core/fonts';
-import { ALEF_LOOP } from '../core/labels';
+import { ALEF_LOOP, isLatinInArabic, isLatinOnly } from '../core/labels';
 import type { Lang, Vec } from '../core/types';
 interface TxtProps {
   pos: Vec;
@@ -38,7 +38,11 @@ function AlefLoop({ size, color = '#000' }: { size: number; color?: string }) {
   );
 }
 
-export function Txt({ pos, text, lang, size, italic, interactive, locked, owner, shapeId, labelKey, con, direction, paint, sub, flip, color = '#000' }: TxtProps) {
+export function Txt({ pos, text: rawText, lang, size, italic, interactive, locked, owner, shapeId, labelKey, con, direction, paint, sub, flip, color = '#000' }: TxtProps) {
+  /* "English digits and symbols" mode also turns typed Arabic-Indic digits into 0-9 in the Arabic image. */
+  const text = lang === 'ar' && isLatinInArabic() ? rawText.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\u066B/g, '.') : rawText;
+  /* "English digits and symbols" mode: Latin-only text in the Arabic image is drawn exactly like the English image. */
+  const eff: Lang = lang === 'ar' && isLatinInArabic() && isLatinOnly(text) ? 'en' : lang;
   const attrs: Record<string, unknown> = {};
   if (interactive) {
     if (shapeId) attrs['data-shape-id'] = shapeId;
@@ -49,7 +53,7 @@ export function Txt({ pos, text, lang, size, italic, interactive, locked, owner,
     attrs.style = { cursor: locked ? 'default' : 'grab' };
     attrs.pointerEvents = 'all';
   }
-  if (paint === 'fn-rtl') {
+  if (paint === 'fn-rtl' && eff === 'ar') {
     const m = /^(.*)\((.*)\)\s*$/.exec(text);
     const letter = m?.[1] ?? text;
     const arg = m ? `(${m[2]})` : '';
@@ -104,10 +108,10 @@ export function Txt({ pos, text, lang, size, italic, interactive, locked, owner,
       dy="0.35em"
       textAnchor="middle"
       fontSize={size}
-      fontFamily={lang === 'ar' ? FONT_AR : FONT_EN}
-      fontStyle={italic && lang === 'en' ? 'italic' : 'normal'}
+      fontFamily={eff === 'ar' ? FONT_AR : FONT_EN}
+      fontStyle={italic && eff === 'en' ? 'italic' : 'normal'}
       unicodeBidi={flip || direction === 'ltr' ? 'bidi-override' : direction ? 'isolate' : undefined}
-      direction={flip ? 'rtl' : (direction??(lang === 'ar' ? 'rtl' : 'ltr'))}
+      direction={flip ? 'rtl' : (direction??(eff === 'ar' ? 'rtl' : 'ltr'))}
       fill={color}
       transform={`translate(${pos.x} ${pos.y})`}
       {...attrs}

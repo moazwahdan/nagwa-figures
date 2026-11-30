@@ -315,6 +315,10 @@ export function Sidebar() {
         <input type="checkbox" checked={style.italicLetters} onChange={(e) => setStyle({ italicLetters: e.target.checked })} />
         Italic English letters
       </label>
+      <label className="check" data-setting="latin-in-arabic">
+        <input type="checkbox" checked={!!style.latinInArabic} onChange={(e) => setStyle({ latinInArabic: e.target.checked })} />
+        English digits &amp; symbols in the Arabic image
+      </label>
     </>
   );
 

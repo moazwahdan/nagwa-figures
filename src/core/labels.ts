@@ -28,9 +28,23 @@ export const ALEF_LOOP = '\uE000';
 
 const DIGITS = '٠١٢٣٤٥٦٧٨٩';
 
+/** "Arabic image uses English digits and symbols": set from the project style, read by every label helper. */
+let latinInArabic = false;
+export function setLatinInArabic(v: boolean): void { latinInArabic = v; }
+export function isLatinInArabic(): boolean { return latinInArabic; }
+/** Runs `fn` with the Arabic label helpers on (pickers and name boxes always show the real Arabic letters). */
+export function withArabicLabels<T>(fn: () => T): T {
+  const prev = latinInArabic;
+  latinInArabic = false;
+  try { return fn(); } finally { latinInArabic = prev; }
+}
+/** True when `text` has no Arabic glyph at all (so it can be drawn with the English font in an Arabic image). */
+export function isLatinOnly(text: string): boolean { return !/[\u0600-\u06FF\u0750-\u077F\uE000\u{1EE00}-\u{1EEFF}]/u.test(text); }
+
 export type LabelStyle = Pick<StyleSettings, 'dAsHamza' | 'arabicTatweel' | 'alefForm'>;
 
 export function toArabicDigits(s: string): string {
+  if (latinInArabic) return s;
   return s
     .replace(/[0-9]/g, (d) => DIGITS[Number(d)])
     .replace(/\./g, '٫')
@@ -48,6 +62,7 @@ export function toMathLetter(ch: string): string {
 export function arLetter(ch: string, style: LabelStyle): string {
   /* A is always the exam-figure alif; the D / alif / tatweel options were removed (letters are picked from the palette instead). */
   void style;
+  if (latinInArabic) return ch;
   const up = ch.toUpperCase();
   if (up === 'A') return ALEF_LOOP;
   const plain = AR_MAP[up];
@@ -57,12 +72,12 @@ export function arLetter(ch: string, style: LabelStyle): string {
 /** Arabic letters shown in the name box. The looped alif is the plain alif glyph there. */
 export function shownArabicName(name: string, nameAr: string | undefined, caseMode: 'upper' | 'lower', style: LabelStyle): string {
   if (nameAr !== undefined) return nameAr;
-  return localizeName(name, 'ar', caseMode, style).split(ALEF_LOOP).join('ا');
+  return withArabicLabels(() => localizeName(name, 'ar', caseMode, style)).split(ALEF_LOOP).join('ا');
 }
 
 /** Point name drawn on the figure. A custom Arabic name replaces the derived letter. */
 export function pointLabel(name: string, nameAr: string | undefined, lang: Lang, caseMode: 'upper' | 'lower', style: LabelStyle): string {
-  if (lang === 'ar' && nameAr !== undefined) return nameAr;
+  if (lang === 'ar' && nameAr !== undefined && !latinInArabic) return nameAr;
   return localizeName(name, lang, caseMode, style);
 }
 
@@ -73,7 +88,7 @@ export function localizeName(
   caseMode: 'upper' | 'lower',
   style: LabelStyle,
 ): string {
-  if (lang === 'ar') {
+  if (lang === 'ar' && !latinInArabic) {
     return [...name].map((c) => {
       if ('₀₁₂₃₄₅₆₇₈₉'.includes(c)) return '٠١٢٣٤٥٦٧٨٩'['₀₁₂₃₄₅₆₇₈₉'.indexOf(c)];
       if (/[0-9]/.test(c)) return DIGITS[Number(c)];
@@ -89,7 +104,7 @@ export function localizeText(
   lang: Lang,
   style: LabelStyle,
 ): string {
-  if (lang === 'en') return text;
+  if (lang === 'en' || latinInArabic) return text;
   return toArabicDigits(text).replace(/[A-Za-z]/g, (c) => arLetter(c, style));
 }
 
@@ -97,7 +112,7 @@ const FN_AR: Record<string, string> = { f: 'د', m: 'م', q: 'ق' };
 
 /** Curve name: f(x) → د(س), m(x) → م(س), q(x) → ق(س). */
 export function localizeFunctionLabel(label: string, lang: Lang, style: LabelStyle): string {
-  if (lang !== 'ar') return label;
+  if (lang !== 'ar' || latinInArabic) return label;
   const m = /^\s*([A-Za-z])\s*\(\s*([A-Za-z])\s*\)\s*$/.exec(label);
   if (!m) return localizeText(label, 'ar', style);
   const letter = FN_AR[m[1].toLowerCase()] ?? arLetter(m[1], style);
@@ -154,7 +169,7 @@ type VertexNamed = { names: string[]; namesAr?: (string | null)[]; caseMode: 'up
 /** Vertex label of a shape in a language; a picked Arabic letter replaces the derived one. */
 export function vertexLabelOf(s: VertexNamed, i: number, lang: Lang, style: LabelStyle): string {
   const custom = s.namesAr?.[i];
-  if (lang === 'ar' && custom) return toMathLetter(custom);
+  if (lang === 'ar' && custom && !latinInArabic) return toMathLetter(custom);
   return localizeName(s.names[i] ?? '', lang, s.caseMode, style);
 }
 
@@ -162,5 +177,5 @@ export function vertexLabelOf(s: VertexNamed, i: number, lang: Lang, style: Labe
 export function vertexArabicPlain(s: VertexNamed, i: number, style: LabelStyle): string {
   const c = s.namesAr?.[i];
   if (c) return toMathLetter(c);
-  return localizeName(s.names[i] ?? '', 'ar', s.caseMode, style);
+  return withArabicLabels(() => localizeName(s.names[i] ?? '', 'ar', s.caseMode, style));
 }
