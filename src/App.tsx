@@ -159,6 +159,7 @@ export default function App() {
   const canvas = useStore((s) => s.canvas);
   const lockAll = useStore((s) => s.lockAll);
   const separateLabels = useStore((s) => s.separateLabels);
+  const latinInArabic = useStore((s) => !!s.style.latinInArabic);
   const repeatTool = useStore(s=>s.repeatTool);
   const tool = useStore(s=>s.tool);
   const axesTool=useStore(s=>s.axesTool);
@@ -252,6 +253,9 @@ export default function App() {
             <button className={`btn lock ${separateLabels ? 'on' : ''}`} aria-pressed={separateLabels} onClick={() => useStore.getState().setSeparateLabels(!separateLabels)}>{separateLabels ? 'Separate labels' : 'Linked labels'}</button>
           </Tooltip>
           <Tooltip tip="Put every dragged label back at its default position" side="bottom"><button className="btn" onClick={() => resetLabels()}>Reset labels</button></Tooltip>
+          <Tooltip tip="Draw the Arabic image with English digits, letters and symbols (1 2 3, A B C, x y, F, f(x)). Text you typed in Arabic stays Arabic." side="bottom">
+            <button className={`btn ${latinInArabic ? 'on' : ''}`} data-setting="latin-in-arabic" aria-pressed={latinInArabic} onClick={() => useStore.getState().setStyle({ latinInArabic: !latinInArabic })}>EN digits in AR</button>
+          </Tooltip>
           <Tooltip tip="Light / dark interface (figures stay white)" side="bottom">
             <button className="icon-btn" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button>
           </Tooltip>
