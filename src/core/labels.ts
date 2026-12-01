@@ -120,9 +120,9 @@ export function localizeFunctionLabel(label: string, lang: Lang, style: LabelSty
   return `${letter}(${arg})`;
 }
 
-/** Unit label for side values. With the unitless system, this returns empty (no cm/m/km shown). */
-export function unitLabel(_lang: Lang): string {
-  return '';
+/** Unit label for side values: "سم" in the Arabic image, "cm" in the English one (and in the Arabic one when English digits & symbols are on). */
+export function unitLabel(lang: Lang): string {
+  return lang === 'ar' && !latinInArabic ? 'سم' : 'cm';
 }
 
 export function formatNumber(n: number): string {
