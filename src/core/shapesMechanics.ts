@@ -64,7 +64,7 @@ export const MECHANICS_DEFS: ShapeDef[] = [
     group: 'Mechanics',
     label: 'Rod',
     tip: 'Uniform rod. Endpoints can take weights, hinges and strings.',
-    params: [{ key: 'l', label: 'Length', def: 6, min: 0.8, max: 80 }, { key: 'weight', label: 'Line weight', def: 1, min: 0.5, max: 4, step: 0.1 }],
+    params: [{ key: 'l', label: 'Length', def: 6, min: 0.8, max: 80 }],
     build: ({ l }) => recenter({ points: [{ x: 0, y: 0 }, { x: l, y: 0 }], open: true, strokes: [{ pts: [{ x: 0, y: 0 }, { x: l, y: 0 }] }] }),
   },
   {
@@ -200,7 +200,7 @@ export const MECHANICS_DEFS: ShapeDef[] = [
     hidden: true,
     label: 'Force',
     tip: 'Use the Force construction.',
-    params: [{ key: 'l', label: 'Length', def: 3.2, min: 0.6, max: 80 }, { key: 'weight', label: 'Line weight', def: 1, min: 0.5, max: 4, step: 0.1 }],
+    params: [{ key: 'l', label: 'Length', def: 3.2, min: 0.6, max: 80 }],
     build: ({ l }) => recenter({ points: [{ x: 0, y: 0 }, { x: l, y: 0 }], open: true, strokes: [{ pts: [{ x: 0, y: 0 }, { x: l, y: 0 }], arrow: true }] }),
   },
 ];
