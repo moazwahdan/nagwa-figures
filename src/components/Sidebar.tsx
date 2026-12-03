@@ -46,6 +46,7 @@ const OPTION_TITLES: Record<string, string> = {
   altitude: 'Foot placement',
   extend: 'Extension',
   mark: 'Mark style',
+  'angle-mark': 'Angle arc',
   'free-point': 'Construction plane',
   'perp-at': 'Construction plane',
   median: 'Triangle face',
@@ -189,11 +190,11 @@ function toolsFor(shape: ShapeInstance): string[] {
   const mechExtras=['force-line',...(['mech-ground'].includes(shape.defId)?['attach-wall','attach-particle','attach-block']:[]),...(['mech-rod'].includes(shape.defId)?['attach-hinge','attach-particle','attach-block']:[]),...(['mech-wedge','mech-planes'].includes(shape.defId)?['attach-particle','attach-block']:[])];
   if(def.kind==='mechanics'){
     const geo=geometryOf(shape);
-    const list = [...points,...(geo.points.length>1?['midpoint','extend','mark']:[]),...lines,...(geo.circle?['radius','diameter','tangent']:[]),...mechExtras];
+    const list = [...points,...(geo.points.length>1?['midpoint','extend','mark']:[]),...lines,'angle-mark',...(geo.circle?['radius','diameter','tangent']:[]),...mechExtras];
     return list.includes('mark') ? list : [...list, 'mark'];
   }
-  if (def.kind === 'circle') return [...points, 'segment','arc', 'perp', 'perp-at', 'radius', 'diameter', 'tangent', 'force-line', 'mark'];
-  const withSides = [...points, 'midpoint', ...lines, 'extend', 'mark', 'force-line'];
+  if (def.kind === 'circle') return [...points, 'segment','arc', 'perp', 'perp-at', 'radius', 'diameter', 'tangent', 'force-line', 'mark', 'angle-mark'];
+  const withSides = [...points, 'midpoint', ...lines, 'extend', 'mark', 'force-line', ...(def.kind === 'solid' ? [] : ['angle-mark'])];
   if (def.kind === 'triangle') return [...withSides, 'altitude', 'median'];
   if (def.kind === 'solid') {
     const faces = geometryOf(shape).solid?.faces ?? [];

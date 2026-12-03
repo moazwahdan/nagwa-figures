@@ -525,13 +525,28 @@ export const TOOLS: ToolDef[] = [
     id: 'angle-mark',
     label: 'Angle arc',
     group: 'Marks',
-    tip: 'Click a point on the first ray, then the vertex, then a point on the second ray. Draws a coloured / filled arc with an optional label (θ, α …).',
-    steps: ['point', 'point', 'point'],
-    prompts: ['Click a point on the first ray', 'Click the vertex of the angle', 'Click a point on the second ray'],
+    tip: 'Mark the angle between two rays. Click the first ray (a point, or any line), then the vertex (a point or a highlighted intersection), then the second ray. A line gives the ray on the side you clicked. Draws a coloured / filled arc with an optional label (θ, α …).',
+    steps: ['lineOrPoint', 'point', 'lineOrPoint'],
+    prompts: ['Click the first ray: a point on it, or the line itself', 'Click the vertex of the angle (a point or an intersection)', 'Click the second ray: a point on it, or the line itself'],
     run: (d, [p1, v, p2], o) =>
       run(d, (b) => {
-        const A = pointFrom(b, p1, false), V = pointFrom(b, v, false), B = pointFrom(b, p2, false);
+        const V = pointFrom(b, v, false), vp = b.pos(V);
+        const rayEnd = (t: Target, which: string): Ref => {
+          if (t.kind !== 'line' || t.via) return pointFrom(b, t, false);
+          const pa = b.pos(t.a), pb = b.pos(t.b), ab = vsub(pb, pa), l2 = vdot(ab, ab);
+          const tol = b.world.size * 0.02;
+          if (distToSegment(vp, pa, pb) > tol) fail(`The vertex is not on the ${which} line. Pick the point where the two lines meet.`);
+          if (vlen(vsub(vp, pa)) <= tol) return t.b;
+          if (vlen(vsub(vp, pb)) <= tol) return t.a;
+          const kv = l2 < 1e-18 ? 0 : vdot(vsub(vp, pa), ab) / l2;
+          return t.k > kv ? t.b : t.a;
+        };
+        const A = rayEnd(p1, 'first'), B = rayEnd(p2, 'second');
         if (refEq(A, V) || refEq(V, B) || refEq(A, B)) fail('Choose three different points.');
+        const u = vsub(b.pos(A), vp), w = vsub(b.pos(B), vp);
+        if (vlen(u) < b.tol || vlen(w) < b.tol) fail('A ray starts and ends at the vertex. Choose another point.');
+        const cross = u.x * w.y - u.y * w.x, dot = vdot(u, w);
+        if (Math.abs(cross) <= 1e-6 * vlen(u) * vlen(w)) fail(dot > 0 ? 'The two rays point the same way, so there is no angle between them.' : 'The two rays make one straight line, so there is no angle to mark.');
         b.addMark({ id: uid(), kind: 'angle', at: V, a: A, b: B, text: o.angleText.trim(), ...(o.angleColor ? { color: o.angleColor } : {}), ...(o.angleFill ? { fill: true } : {}) });
       }),
   },
