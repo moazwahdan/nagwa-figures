@@ -23,8 +23,9 @@ export function ChartSvg({ data, shape: s, lang, interactive, lockAll }: { data:
         {L.axes.map((g, i) => seg(g, i, '#000', stroke, { 'data-chart-axis': '' }))}
         {L.ticks.map((g, i) => seg(g, i, '#000', stroke, { 'data-chart-tick': '' }))}
         {L.heads.map((h, i) => {
-          const base = { x: h.tip.x - h.dir.x * L.arrowLen, y: h.tip.y - h.dir.y * L.arrowLen }, w = L.arrowLen * 0.42;
-          return <polygon key={'h' + i} data-chart-arrow="" points={`${h.tip.x},${h.tip.y} ${base.x - h.dir.y * w},${base.y + h.dir.x * w} ${base.x + h.dir.y * w},${base.y - h.dir.x * w}`} fill="#000" />;
+          const len = L.arrowLen, w = len * 0.4, nx = -h.dir.y, ny = h.dir.x;
+          const base = { x: h.tip.x - h.dir.x * len, y: h.tip.y - h.dir.y * len }, notch = { x: base.x + h.dir.x * len * 0.28, y: base.y + h.dir.y * len * 0.28 };
+          return <polygon key={'h' + i} data-chart-arrow="" points={`${h.tip.x},${h.tip.y} ${base.x + nx * w},${base.y + ny * w} ${notch.x},${notch.y} ${base.x - nx * w},${base.y - ny * w}`} fill="#000" />;
         })}
         {L.dots.map((d, i) => <circle key={'d' + i} data-chart-dot="" cx={d.c.x} cy={d.c.y} r={d.r} fill={d.color} />)}
       </g>

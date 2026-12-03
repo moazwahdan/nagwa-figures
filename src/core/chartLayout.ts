@@ -27,6 +27,8 @@ export interface ChartLayout {
   arrowLen: number;
 }
 
+/** Half the length of a tick mark, as a share of the text size: marks are centred on the axis. */
+const TICK_HALF = 0.28;
 const numText = (n: number, lang: Lang) => (lang === 'ar' ? toArabicDigits(formatNumber(n)) : formatNumber(n));
 const estW = (t: string, size: number) => Math.max([...t].length, 1) * size * 0.56;
 const norm = (v: Vec): Vec => { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; };
@@ -46,7 +48,7 @@ export function chartLayout(data: SceneData, s: ShapeInstance, lang: Lang): Char
   const cx = (i: number) => (cell ? L + (2 * i + 1.5) * u : L + (i + 0.5) * slot);
   const o = P(0, 0), ex = norm({ x: P(1, 0).x - o.x, y: P(1, 0).y - o.y }), ey = norm({ x: P(0, 1).x - o.x, y: P(0, 1).y - o.y });
   const add = (a: Vec, d: Vec, k = 1): Vec => ({ x: a.x + d.x * k, y: a.y + d.y * k });
-  const arrowLen = stroke * ARROW_TO_STROKE, ext = arrowLen + stroke * 3;
+  const arrowLen = stroke * ARROW_TO_STROKE * 1.35, ext = arrowLen + stroke * 3;
   const out: ChartLayout = { grid: [], axes: [], ticks: [], heads: [], bars: [], line: null, lineColor: c.color, sectors: [], dots: [], texts: [], pts: [], stroke, arrowLen };
   const pt = (p: Vec) => { out.pts.push(p); return p; };
   const text = (key: string, pos: Vec, t: string, size: number, extra: Partial<ChartTxt> = {}) => {
@@ -57,7 +59,7 @@ export function chartLayout(data: SceneData, s: ShapeInstance, lang: Lang): Char
   const pick = (t: { ar: string; en: string } | undefined) => (t ? (lang === 'ar' ? t.ar || t.en : t.en || t.ar) : '').trim();
   if (c.kind === 'pie') return pieLayout(data, s, lang, out);
   if (c.kind === 'stem') return stemLayout(data, s, lang, out);
-  const tickSize = fs * 0.7;
+  const tickSize = fs;
   const dot = c.kind === 'dot', bar = c.kind === 'bar';
   const yAxis = !dot;
 
@@ -106,8 +108,8 @@ export function chartLayout(data: SceneData, s: ShapeInstance, lang: Lang): Char
   const xa = P(L - padL, B), xb = P(R + padL, B), ya = P(L, B), yb = P(L, Tp);
   const axisTo = (a: Vec, b: Vec, u: Vec, arrowEnd: boolean, arrowStart = false) => {
     let p = a, q = b;
-    if (arrowEnd) { const tip = add(b, u, ext); out.heads.push({ tip: pt(tip), dir: u }); q = add(tip, u, -arrowLen); }
-    if (arrowStart) { const tip = add(a, u, -ext); out.heads.push({ tip: pt(tip), dir: { x: -u.x, y: -u.y } }); p = add(tip, u, arrowLen); }
+    if (arrowEnd) { const tip = add(b, u, ext); out.heads.push({ tip: pt(tip), dir: u }); q = add(tip, u, -arrowLen * 0.72); }
+    if (arrowStart) { const tip = add(a, u, -ext); out.heads.push({ tip: pt(tip), dir: { x: -u.x, y: -u.y } }); p = add(tip, u, arrowLen * 0.72); }
     out.axes.push({ a: pt(p), b: pt(q) });
   };
   axisTo(xa, xb, ex, c.arrows, c.arrows && dot);
@@ -125,7 +127,7 @@ export function chartLayout(data: SceneData, s: ShapeInstance, lang: Lang): Char
   let yLabelW = 0;
   if (yAxis) for (const v of yTicks) {
     const a = P(L, mapY(v));
-    if (c.tickMarks) out.ticks.push({ a: pt(add(a, ex, 3 * ui)), b: pt(add(a, ex, -6 * ui)) });
+    if (c.tickMarks) out.ticks.push({ a: pt(add(a, ex, tickSize * TICK_HALF)), b: pt(add(a, ex, -tickSize * TICK_HALF)) });
     if (!c.showNumbers || (oneZero && v === 0) || (c.yLabelMin !== undefined && v < c.yLabelMin - 1e-9) || (c.yLabelMax !== undefined && v > c.yLabelMax + 1e-9)) continue;
     const t = numText(v, lang), w = estW(t, tickSize);
     yLabelW = Math.max(yLabelW, w);
@@ -133,22 +135,22 @@ export function chartLayout(data: SceneData, s: ShapeInstance, lang: Lang): Char
   }
   if (!bar) for (const v of xTicks) {
     const a = P(mapX(v), B);
-    if (c.tickMarks) out.ticks.push({ a: pt(add(a, ey, 3 * ui)), b: pt(add(a, ey, -6 * ui)) });
+    if (c.tickMarks) out.ticks.push({ a: pt(add(a, ey, tickSize * TICK_HALF)), b: pt(add(a, ey, -tickSize * TICK_HALF)) });
     if (!c.showNumbers || (oneZero && v === 0) || (c.xLabelMax !== undefined && v > c.xLabelMax + 1e-9)) continue;
     text(`ct:x:${v}`, { x: a.x, y: a.y + tickSize * 0.85 + 8 * ui }, numText(v, lang), tickSize);
   }
   if (oneZero && c.showNumbers) text('ct:zero', { x: xa.x - tickSize * 0.9, y: xa.y + tickSize * 0.9 + 4 * ui }, numText(0, lang), tickSize);
 
   /* Category names. */
-  const catSize = fs * 0.8;
+  const catSize = fs;
   if (bar) c.points.forEach((p, i) => { const a = P(cx(i), B); text(`ct:cat:${i}`, { x: a.x, y: a.y + catSize * 0.9 + 8 * ui }, pick(p.label), catSize); });
 
   /* Titles. */
   const rowBottom = (bar ? catSize : c.showNumbers ? tickSize : 0) * 1.7 + 8 * ui;
   const midX = P(0, B);
-  text('ct:xTitle', { x: midX.x, y: midX.y + rowBottom + fs * 0.75 + 4 * ui }, pick(c.xTitle), fs * 0.9);
+  text('ct:xTitle', { x: midX.x, y: midX.y + rowBottom + fs * 0.75 + 4 * ui }, pick(c.xTitle), fs);
   const midY = P(L, 0);
-  text('ct:yTitle', { x: midY.x - (yLabelW + 8 * ui) - fs * 1.05 - 6 * ui, y: midY.y }, pick(c.yTitle), fs * 0.9, { rot: true });
+  text('ct:yTitle', { x: midY.x - (yLabelW + 8 * ui) - fs * 1.05 - 6 * ui, y: midY.y }, pick(c.yTitle), fs, { rot: true });
   const topMid = P(0, Tp);
   const topY = dot ? Math.min(topMid.y, ...out.pts.map((p) => p.y)) : topMid.y - (c.arrows && yAxis ? ext : 0);
   text('ct:title', { x: topMid.x, y: topY - fs * 1.15 }, pick(c.title), fs);

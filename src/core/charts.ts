@@ -8,12 +8,12 @@ export function defaultChart(kind: ChartKind): ChartSettings {
   const base = {
     title: T('', ''), xTitle: T('', ''), yTitle: T('', ''),
     xMin: 0, xMax: 6, xStep: 1, yMin: 0, yMax: 10, yStep: 1,
-    grid: 'none' as const, gridAt: 'center' as const, arrows: false, showAxisNames: false, showNumbers: true, frame: false, tickMarks: true, gridOverBars: true,
+    grid: 'none' as const, gridAt: 'center' as const, arrows: false, showAxisNames: false, showNumbers: true, frame: false, tickMarks: true, gridOverBars: false,
     barWidth: 0.5, color: '#62AADF', lineConnect: true, markers: true,
   };
   if (kind === 'bar') {
     const rows: [string, string, number][] = [['Apple', 'تفاح', 1], ['Banana', 'موز', 6], ['Mango', 'مانجو', 5], ['Orange', 'برتقال', 3]];
-    return { ...base, kind, xTitle: T('Favorite Fruits', 'الفاكهة المفضلة'), yTitle: T('Number of Students', 'عدد الطلاب'), yMax: 7, grid: 'full',
+    return { ...base, kind, xTitle: T('Favorite Fruits', 'الفاكهة المفضلة'), yTitle: T('Number of Students', 'عدد الطلاب'), yMax: 7, grid: 'full', frame: true,
       points: rows.map(([en, ar, y], i) => ({ x: i + 1, y, label: T(en, ar) })) };
   }
   if (kind === 'line') {
@@ -31,7 +31,7 @@ export function defaultChart(kind: ChartKind): ChartSettings {
       points: rows.map(([x, leaves]) => ({ x, y: 0, leaves })) };
   }
   const counts = [2, 1, 6, 5, 4, 1, 1];
-  return { ...base, kind, axisPad: 0.65, title: T('Scores Achieved by Classes in School', 'الدرجات التي حصلت عليها الفصول'), arrows: true, color: '#333333',
+  return { ...base, kind, axisPad: 0.65, title: T('Scores Achieved by Classes in School', 'الدرجات التي حصلت عليها الفصول'), arrows: true, color: '#000000',
     points: counts.map((y, x) => ({ x, y })) };
 }
 
