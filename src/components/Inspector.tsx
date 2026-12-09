@@ -458,7 +458,7 @@ function ShapePanel({ s, style: figStyle, patch, onDelete, onDup }: { s: ShapeIn
             {s.angles.map((an, i) => (
               <div key={i} className="row-item">
                 <label className="check tiny"><input type="checkbox" checked={an.show} onChange={(e) => setArr('angles', i, { ...an, show: e.target.checked })} /><b>∠{s.names[i]}</b></label>
-                <TextField value={an.text} placeholder="auto" onCommit={(t) => setArr('angles', i, { ...an, text: t })} />
+                <TextField value={an.text} placeholder="Actual angle" onCommit={(t) => setArr('angles', i, { ...an, text: t })} />
                 <label className="check tiny"><input type="checkbox" checked={an.arc} onChange={(e) => setArr('angles', i, { ...an, arc: e.target.checked })} />arc</label>
               </div>
             ))}

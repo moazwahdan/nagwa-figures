@@ -22,6 +22,9 @@ interface TxtProps {
   color?: string;
 }
 
+/** A single Latin or Greek letter standing alone (not part of a word such as cm). */
+const VAR_RE = /((?<![A-Za-z\u0370-\u03FF])[A-Za-z\u03B1-\u03C9](?![A-Za-z\u0370-\u03FF]))/;
+
 function AlefLoop({ size, color = '#000' }: { size: number; color?: string }) {
   return (
     <text
@@ -101,6 +104,8 @@ export function Txt({ pos, text: rawText, lang, size, italic, interactive, locke
       </g>
     );
   }
+  /* A value written as a variable (x, a, θ, 2x + 1) is italic; names of points pass italic explicitly and are not touched. */
+  const autoVars = italic === undefined && eff === 'en' && VAR_RE.test(text);
   return (
     <text
       x={0}
@@ -116,7 +121,7 @@ export function Txt({ pos, text: rawText, lang, size, italic, interactive, locke
       transform={`translate(${pos.x} ${pos.y})`}
       {...attrs}
     >
-      {text}{sub ? <tspan fontSize={size * 0.62} dy={size * 0.28} fontStyle="normal">{sub}</tspan> : null}
+      {autoVars ? text.split(VAR_RE).map((part, i) => (i % 2 ? <tspan key={i} fontStyle="italic">{part}</tspan> : part)) : text}{sub ? <tspan fontSize={size * 0.62} dy={size * 0.28} fontStyle="normal">{sub}</tspan> : null}
     </text>
   );
 }

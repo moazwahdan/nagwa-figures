@@ -5,7 +5,7 @@ import { axisNumberSize, axisTick, axisTickMarks, axisRayHidden, axisUsesTickUni
 import { chartLayout } from './chartLayout';
 import { formatNumber, isLatinInArabic, localizeFunctionLabel, localizeName as localizeVertexName, renderSymbol, toArabicDigits } from './labels';
 import { curveGeometry } from './functions';
-import { ARROW_TO_STROKE } from './paper';
+import { ARROW_TO_STROKE, HEAD_LEN } from './paper';
 import { setInkFit } from './world';
 import type { AxisCoord, ShapeInstance } from './types';
 import { labelSize } from './labelSizing';
@@ -14,7 +14,8 @@ import { placeLabel, placeOutward, type Box, type Obstacles } from './labelPlace
 import { vertexLabelOf, localizeText, pointLabel, unitLabel } from './labels';
 import type { Lang, Ref, SceneData, Vec } from './types';
 import { buildWorld, ownerOfDef, ownerOfRef, toPx } from './world';
-import { CROP_PAD_PT, MARK_TO_STROKE, ptToPx } from './paper';
+import { CROP_PAD_PT, MARK_TO_STROKE, ptToPx, angleArcFor } from './paper';
+import { withDegree } from './labels';
 
 export const CROP_MESSAGE = 'برجاء تقريب الرموز من النقط الخاصة بها قدر الامكان وعدم ترك فراغات غير مرغوب بها علي جوانب الشكل الاربعة';
 
@@ -143,13 +144,13 @@ function addAxesInk(add: (x: number, y: number) => void, data: SceneData, s: Sha
   };
   const coord = (p: AxisCoord) => '(' + [p.x, p.y, ...(a.dimension === 3 ? [p.z] : [])].map(number).join(lang === 'ar' ? '، ' : ', ') + ')';
   const zero = { x: 0, y: 0, z: 0 };
-  const arrowLen = stroke * ARROW_TO_STROKE, extra = arrowLen + stroke * 3;
+  const arrowLen = stroke * ARROW_TO_STROKE * HEAD_LEN, extra = arrowLen + stroke * 3;
   const nScale = axisNumberSize(a);
   for (const r of ranges(s.params, a.dimension)) {
     const p = P({ ...zero, [r.key]: r.min }), q = P({ ...zero, [r.key]: r.max });
     const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, u = { x: dx / len, y: dy / len }, n = { x: u.y, y: -u.x };
     const pTip = { x: p.x - u.x * extra, y: p.y - u.y * extra }, qTip = { x: q.x + u.x * extra, y: q.y + u.y * extra };
-    const hw = arrowLen * 0.42;
+    const hw = arrowLen * 0.4;
     for (const [tip, dir, on] of [[pTip, { x: -u.x, y: -u.y }, r.min < 0], [qTip, u, r.max > 0]] as const) {
       if (!on) continue;
       add(tip.x, tip.y);
@@ -380,7 +381,10 @@ export function inkBoundsPx(rawData: SceneData, lang: Lang = 'en'): InkBox | nul
       const at = world.ref(m.at), pa = world.ref(m.a), pb = world.ref(m.b);
       if (at && pa && pb) {
         const q = toPx(data, at), qa = toPx(data, pa), qb = toPx(data, pb);
-        const r = data.style.arcRadius * (m.size ?? 1);
+        const dq1 = Math.hypot(qa.x - q.x, qa.y - q.y) || 1, dq2 = Math.hypot(qb.x - q.x, qb.y - q.y) || 1;
+        const markDeg = (Math.acos(Math.max(-1, Math.min(1, ((qa.x - q.x) * (qb.x - q.x) + (qa.y - q.y) * (qb.y - q.y)) / (dq1 * dq2)))) * 180) / Math.PI;
+        const arcSpec = angleArcFor(markDeg, data.style.stroke), r = arcSpec.r * (m.size ?? 1);
+        const markText = withDegree(m.text);
         add(q.x - r, q.y - r); add(q.x + r, q.y + r);
         if (m.text.trim()) {
           const fs = data.style.fontSize * 0.9;
@@ -389,10 +393,9 @@ export function inkBoundsPx(rawData: SceneData, lang: Lang = 'en'): InkBox | nul
           let d = { x: u1.x + u2.x, y: u1.y + u2.y };
           const dl = Math.hypot(d.x, d.y);
           d = dl < 1e-6 ? { x: -u1.y, y: u1.x } : { x: d.x / dl, y: d.y / dl };
-          const ext = Math.abs(d.x) * m.text.length * fs * 0.28 + Math.abs(d.y) * fs * 0.4;
-          const ui = Math.min(data.canvas.w, data.canvas.h) / 900;
-          const g = r + ext + 5 * ui;
-          addGlyph(add, { x: q.x + d.x * g, y: q.y + d.y * g }, m.text, fs, 'en', false);
+          const ext = Math.abs(d.x) * markText.length * fs * 0.28 + Math.abs(d.y) * fs * 0.4;
+          const g = r + ext + 5 * (Math.min(data.canvas.w, data.canvas.h) / 900);
+          addGlyph(add, { x: q.x + d.x * g, y: q.y + d.y * g }, markText, fs, 'en', false);
         }
       }
       continue;

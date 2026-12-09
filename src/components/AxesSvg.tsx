@@ -4,7 +4,7 @@ import { axisNumberSize, axisTick, axisTickMarks, axisRayHidden, axisUsesTickUni
 import { toUnits } from '../core/scene';
 import { toPx } from '../core/world';
 import { labelSize } from '../core/labelSizing';
-import { ARROW_TO_STROKE, DOT_TO_STROKE } from '../core/paper';
+import { ARROW_TO_STROKE, DOT_TO_STROKE, HEAD_LEN, HEAD_BODY, barbedHead } from '../core/paper';
 import { formatNumber, isLatinInArabic, localizeFunctionLabel, localizeName, renderSymbol, toArabicDigits } from '../core/labels';
 import { clipRange, curveGeometry } from '../core/functions';
 import { Txt } from './FigureText';
@@ -17,17 +17,17 @@ export function AxesSvg({data,shape:s,lang,interactive,lockAll,tool}:{data:Scene
   const coord=(p:AxisCoord)=>'('+[p.x,p.y,...a.dimension===3?[p.z]:[]].map(number).join(lang==='ar'?'، ':', ')+')';
   const grid=[],ticks=[],axisLines=[],arrows:ReactElement[]=[],texts=[];const zero={x:0,y:0,z:0},origin=P(zero);
   const nScale=axisNumberSize(a);
-  const arrowLen=stroke*ARROW_TO_STROKE,extra=arrowLen+stroke*3;
+  const arrowLen=stroke*ARROW_TO_STROKE*HEAD_LEN,extra=arrowLen+stroke*3;
   const boundsPts=[...ranges(s.params,a.dimension).flatMap(r=>[P({...zero,[r.key]:r.min}),P({...zero,[r.key]:r.max})]),...a.points.map(p=>P(p.at))];
   const xs=boundsPts.map(p=>p.x),ys=boundsPts.map(p=>p.y);
-  const head=(tip:Vec,u:Vec,id:string)=>{const base={x:tip.x-u.x*arrowLen,y:tip.y-u.y*arrowLen},side={x:-u.y*(arrowLen*.42),y:u.x*(arrowLen*.42)};arrows.push(<polygon key={id} data-axis-arrow={id} points={`${tip.x},${tip.y} ${base.x+side.x},${base.y+side.y} ${base.x-side.x},${base.y-side.y}`} fill="#000"/>);};
+  const head=(tip:Vec,u:Vec,id:string)=>{arrows.push(<polygon key={id} data-axis-arrow={id} points={barbedHead(tip,u,arrowLen).map(q=>`${q.x},${q.y}`).join(' ')} fill="#000"/>);};
   for(const r of ranges(s.params,a.dimension)){
     const p=P({...zero,[r.key]:r.min}),q=P({...zero,[r.key]:r.max}),dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy)||1,u={x:dx/len,y:dy/len},n={x:u.y,y:-u.x};
     const pTip={x:p.x-u.x*extra,y:p.y-u.y*extra},qTip={x:q.x+u.x*extra,y:q.y+u.y*extra};
     xs.push(pTip.x,qTip.x);ys.push(pTip.y,qTip.y);
     axisLines.push(<line key={r.key} data-axis={r.key} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#000" strokeWidth={stroke}/>);
-    if(r.min<0){axisLines.push(<line key={r.key+'-pad'} x1={p.x} y1={p.y} x2={pTip.x+u.x*arrowLen} y2={pTip.y+u.y*arrowLen} stroke="#000" strokeWidth={stroke}/>);head(pTip,{x:-u.x,y:-u.y},r.key+'-');}
-    if(r.max>0){axisLines.push(<line key={r.key+'+pad'} x1={q.x} y1={q.y} x2={qTip.x-u.x*arrowLen} y2={qTip.y-u.y*arrowLen} stroke="#000" strokeWidth={stroke}/>);head(qTip,u,r.key+'+');}
+    if(r.min<0){axisLines.push(<line key={r.key+'-pad'} x1={p.x} y1={p.y} x2={pTip.x+u.x*arrowLen*HEAD_BODY} y2={pTip.y+u.y*arrowLen*HEAD_BODY} stroke="#000" strokeWidth={stroke}/>);head(pTip,{x:-u.x,y:-u.y},r.key+'-');}
+    if(r.max>0){axisLines.push(<line key={r.key+'+pad'} x1={q.x} y1={q.y} x2={qTip.x-u.x*arrowLen*HEAD_BODY} y2={qTip.y-u.y*arrowLen*HEAD_BODY} stroke="#000" strokeWidth={stroke}/>);head(qTip,u,r.key+'+');}
     texts.push(txt('axis:'+r.key,{x:qTip.x+u.x*fs*.7,y:qTip.y+u.y*fs*.7},lang==='ar'&&!isLatinInArabic()?({x:'س',y:'ص',z:'ع'}[r.key]):r.key,fs));
     const scale=axisTick(a,r.key);
     if(a.grid||a.numbers)for(const mark of axisTickMarks(r.min,r.max,scale.spacing,scale.steps)){

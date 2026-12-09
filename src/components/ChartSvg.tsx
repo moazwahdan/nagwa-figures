@@ -30,7 +30,7 @@ export function ChartSvg({ data, shape: s, lang, interactive, lockAll }: { data:
         {L.dots.map((d, i) => <circle key={'d' + i} data-chart-dot="" cx={d.c.x} cy={d.c.y} r={d.r} fill={d.color} />)}
       </g>
       {L.texts.map((t) => {
-        const el = <Txt key={t.key} pos={t.rot ? { x: 0, y: 0 } : t.pos} text={t.text} lang={lang} size={t.size} italic={t.italic && lang === 'en' && data.style.italicLetters} interactive={interactive} locked={locked} shapeId={s.id} labelKey={t.key} owner={s.id} direction={/^ct:(x:|y:|zero)/.test(t.key) ? 'ltr' : undefined} />;
+        const el = <Txt key={t.key} pos={t.rot ? { x: 0, y: 0 } : t.pos} text={t.text} lang={lang} size={t.size} italic={!!(t.italic && lang === 'en' && data.style.italicLetters)} interactive={interactive} locked={locked} shapeId={s.id} labelKey={t.key} owner={s.id} direction={/^ct:(x:|y:|zero)/.test(t.key) ? 'ltr' : undefined} />;
         return t.rot ? <g key={t.key} transform={`translate(${t.pos.x} ${t.pos.y}) rotate(-90)`}>{el}</g> : el;
       })}
     </g>

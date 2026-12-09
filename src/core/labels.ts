@@ -179,3 +179,9 @@ export function vertexArabicPlain(s: VertexNamed, i: number, style: LabelStyle):
   if (c) return toMathLetter(c);
   return withArabicLabels(() => localizeName(s.names[i] ?? '', 'ar', s.caseMode, style));
 }
+
+/** A typed number used as an angle value gets the degree sign ("60" becomes "60°"). Anything else is left as typed. */
+export function withDegree(text: string): string {
+  const t = text.trim();
+  return /^[-+]?[0-9\u0660-\u0669]+([.,\u066B][0-9\u0660-\u0669]+)?$/.test(t) ? `${t}°` : t;
+}

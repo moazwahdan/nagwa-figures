@@ -1,5 +1,5 @@
 import { labelSize } from '../core/labelSizing';
-import { ARROW_TO_STROKE, ARC_TO_STROKE, DOT_TO_STROKE, MARK_TO_STROKE } from '../core/paper';
+import { ARROW_TO_STROKE, DOT_TO_STROKE, MARK_TO_STROKE, angleArcFor } from '../core/paper';
 import { projector, solidSettings } from '../core/shapes3d';
 import { circularPoint, add3, sub3, mul3, unit3 } from '../core/spatial';
 import type React from 'react';
@@ -15,7 +15,7 @@ import { AxesSvg } from './AxesSvg';
 import type { AxesTool } from '../core/types';
 import { SolidSvg } from './SolidSvg';
 import { toUnits } from '../core/scene';
-import { formatNumber, localizeName, vertexLabelOf, localizeText, pointLabel, toArabicDigits, unitLabel } from '../core/labels';
+import { withDegree, formatNumber, localizeName, vertexLabelOf, localizeText, pointLabel, toArabicDigits, unitLabel } from '../core/labels';
 import { dataForLang, placeShape, type Placed } from '../core/scene';
 import { inkBoundsPx, vertexGapShifts } from '../core/crop';
 import { effectiveForceSymbol, forceLabelAt, forceSymbolParts, vectorAccent } from '../core/forceSymbols';
@@ -78,7 +78,6 @@ export function SceneSvg({ axesTool, data: rawData, lang, interactive = false, s
   const st: StyleSettings = data.style;
   const dotR = st.stroke * DOT_TO_STROKE;
   const mark = st.stroke * MARK_TO_STROKE;
-  const arcR = st.stroke * ARC_TO_STROKE;
   const G = data.viewScale;
   /* Chrome tuned on the old 900px sheet. Scale it with the page so handles and marks keep the same size on screen. */
   const ui = Math.min(w, h) / 900;
@@ -295,16 +294,16 @@ export function SceneSvg({ axesTool, data: rawData, lang, interactive = false, s
       const al = s.angles[i];
       if (al?.show && s.defId !== 'mech-wedge') {
         const bis = norm(add(u1, u2));
-        const r = arcR;
+        const arcSpec = angleArcFor(angles[i], st.stroke), r = arcSpec.r;
         if (al.arc && !rightMarkVisible) {
           const a = add(v, u1, r);
           const b = add(v, u2, r);
           const cross = u1.x * u2.y - u1.y * u2.x;
-          drawn.push(<path key={`arc${s.id}${i}`} d={`M${a.x} ${a.y} A${r} ${r} 0 0 ${cross > 0 ? 1 : 0} ${b.x} ${b.y}`} fill="none" stroke="#000" strokeWidth={st.stroke} />);
+          drawn.push(<path key={`arc${s.id}${i}`} d={`M${a.x} ${a.y} A${r} ${r} 0 0 ${cross > 0 ? 1 : 0} ${b.x} ${b.y}`} fill="none" stroke="#000" strokeWidth={arcSpec.width} />);
         }
-        const text = localizeText(al.text.trim() || `${formatNumber(angles[i])}°`, lang, st);
+        const text = localizeText(withDegree(al.text) || `${formatNumber(angles[i])}°`, lang, st);
         const ext = Math.abs(bis.x) * estW(text, size * 0.8) * 0.5 + Math.abs(bis.y) * size * 0.4;
-        texts.push(<Txt key={`al${s.id}${i}`} pos={nzS(s, `a${i}`, add(v, bis, arcR + ext + 8 * ui))} text={text} lang={lang} size={size * 0.8} interactive={interactive} locked={lk} owner={s.id} shapeId={s.id} labelKey={`a${i}`} />);
+        texts.push(<Txt key={`al${s.id}${i}`} pos={nzS(s, `a${i}`, add(v, bis, r + ext + 8 * ui))} text={text} lang={lang} size={size * 0.8} interactive={interactive} locked={lk} owner={s.id} shapeId={s.id} labelKey={`a${i}`} />);
       }
 
       if (s.showVertexDots) dots.push(<circle key={`dot${s.id}${i}`} cx={v.x} cy={v.y} r={dotR} fill="#000" />);
@@ -335,17 +334,17 @@ export function SceneSvg({ axesTool, data: rawData, lang, interactive = false, s
       const v = toPx(data, lower), slope = toPx(data, upper), base = toPx(data, C);
       const u1 = norm(sub(base, v)), u2 = norm(sub(slope, v));
       const al = s.angles[0];
-      const r = arcR;
+      const trueDeg = Math.abs((Math.atan2(upper.y - lower.y, upper.x - lower.x) * 180) / Math.PI);
+      const arcSpec = angleArcFor(trueDeg, st.stroke), r = arcSpec.r;
       if (al.arc) {
         const a = add(v, u1, r), bpt = add(v, u2, r);
         const cross = u1.x * u2.y - u1.y * u2.x;
-        drawn.push(<path key={`warc${s.id}`} d={`M${a.x} ${a.y} A${r} ${r} 0 0 ${cross > 0 ? 1 : 0} ${bpt.x} ${bpt.y}`} fill="none" stroke="#000" strokeWidth={st.stroke} />);
+        drawn.push(<path key={`warc${s.id}`} d={`M${a.x} ${a.y} A${r} ${r} 0 0 ${cross > 0 ? 1 : 0} ${bpt.x} ${bpt.y}`} fill="none" stroke="#000" strokeWidth={arcSpec.width} />);
       }
-      const trueDeg = Math.abs((Math.atan2(upper.y - lower.y, upper.x - lower.x) * 180) / Math.PI);
-      const text = localizeText(al.text.trim() || `${formatNumber(trueDeg)}°`, lang, st);
+      const text = localizeText(withDegree(al.text) || `${formatNumber(trueDeg)}°`, lang, st);
       const bis = norm(add(u1, u2));
       const ext = Math.abs(bis.x) * estW(text, size * 0.8) * 0.5 + Math.abs(bis.y) * size * 0.4;
-      texts.push(<Txt key={`wal${s.id}`} pos={nzS(s, 'a0', add(v, bis, arcR + ext + 8 * ui))} text={text} lang={lang} size={size * 0.8} interactive={interactive} locked={lk} owner={s.id} shapeId={s.id} labelKey="a0" />);
+      texts.push(<Txt key={`wal${s.id}`} pos={nzS(s, 'a0', add(v, bis, r + ext + 8 * ui))} text={text} lang={lang} size={size * 0.8} interactive={interactive} locked={lk} owner={s.id} shapeId={s.id} labelKey="a0" />);
     }
   }
 
@@ -420,16 +419,18 @@ export function SceneSvg({ axesTool, data: rawData, lang, interactive = false, s
       const at = P(m.at), pa = P(m.a), pb = P(m.b);
       if (!at || !pa || !pb) continue;
       const u1 = norm(sub(pa, at)), u2 = norm(sub(pb, at));
-      const r = arcR * (m.size ?? 1), ink = m.color ?? '#000';
+      const markDeg = (Math.acos(Math.max(-1, Math.min(1, u1.x * u2.x + u1.y * u2.y))) * 180) / Math.PI;
+      const arcSpec = angleArcFor(markDeg, st.stroke), r = arcSpec.r * (m.size ?? 1), ink = m.color ?? '#000';
+      const markText = withDegree(m.text);
       const a = add(at, u1, r), b = add(at, u2, r), cross = u1.x * u2.y - u1.y * u2.x;
       const arc = `A${r} ${r} 0 0 ${cross > 0 ? 1 : 0} ${b.x} ${b.y}`;
       if (m.fill) drawn.push(<path key={`mkf${m.id}`} d={`M${at.x} ${at.y} L${a.x} ${a.y} ${arc} Z`} fill={ink} fillOpacity={0.4} stroke="none" />);
-      drawn.push(<path key={`mk${m.id}`} d={`M${a.x} ${a.y} ${arc}`} fill="none" stroke={ink} strokeWidth={st.stroke} />);
+      drawn.push(<path key={`mk${m.id}`} d={`M${a.x} ${a.y} ${arc}`} fill="none" stroke={ink} strokeWidth={arcSpec.width} />);
       if (m.text.trim()) {
         const bis = norm(add(u1, u2)), fs = data.style.fontSize * 0.9;
         const dir = Math.hypot(bis.x, bis.y) < 1e-6 ? { x: -u1.y, y: u1.x } : bis;
-        const ext = Math.abs(dir.x) * estW(m.text, fs) * 0.5 + Math.abs(dir.y) * fs * 0.4;
-        texts.push(<Txt key={`mt${m.id}`} color={ink} pos={add(at, dir, r + ext + 5 * ui)} text={m.text} lang="en" size={fs} interactive={false} locked />);
+        const ext = Math.abs(dir.x) * estW(markText, fs) * 0.5 + Math.abs(dir.y) * fs * 0.4;
+        texts.push(<Txt key={`mt${m.id}`} color={ink} pos={add(at, dir, r + ext + 5 * ui)} text={markText} lang="en" size={fs} interactive={false} locked />);
       }
     } else if (m.kind === 'right') {
       const at = P(m.at);
