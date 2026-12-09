@@ -1,4 +1,5 @@
 import { useStore } from './store';
+import { lengthWarnings, measureScene, ratioOf } from './lengths';
 import { DEF_BY_ID, SHAPE_DEFS, defaultParams, type ShapeDef } from './shapes2d';
 import { TOOLS, TOOL_BY_ID, DEFAULT_OPTS, type ToolOpts } from './tools';
 import { geometryOf } from './scene';
@@ -157,7 +158,9 @@ function describe() {
 
 async function runTool(toolId: string, picks: PickSpec[] = [], opts: Partial<ToolOpts> = {}) {
   const tool = TOOL_BY_ID[toolId] ?? fail(`unknown tool "${toolId}". Valid ids: ${TOOLS.map((t) => t.id).join(', ')}.`);
-  if (!tool.openEnded && picks.length !== tool.steps.length) fail(`tool "${toolId}" needs ${tool.steps.length} pick(s): ${tool.steps.join(', ')} — ${tool.prompts.join(' / ')}`);
+  const typedLen = toolId === 'segment' && picks.length === 1 && (opts.length ?? 0) > 0;
+  if (typedLen && !('angle' in opts)) fail('a typed length needs "angle" too (degrees, 0 = right, 90 = up).');
+  if (!tool.openEnded && !typedLen && picks.length !== tool.steps.length) fail(`tool "${toolId}" needs ${tool.steps.length} pick(s): ${tool.steps.join(', ')} — ${tool.prompts.join(' / ')}`);
   for (const k of Object.keys(opts)) if (!(k in DEFAULT_OPTS)) fail(`unknown option "${k}". Options: ${Object.keys(DEFAULT_OPTS).join(', ')}.`);
   const targets = picks.map(toTarget);
   const before = { p: ids(g().points), l: ids(g().lines), m: ids(g().marks), s: ids(g().shapes) };
@@ -181,7 +184,7 @@ async function check() {
   const issues: string[] = [];
   for (const s of g().shapes) { const e = geometryOf(s).error; if (e) issues.push(`shape ${s.id} (${s.defId}): ${e}`); }
   const s = g();
-  if (!s.shapes.length && !s.points.length && !s.lines.length && !s.marks.length) return { ok: true, issues };
+  if (!s.shapes.length && !s.points.length && !s.lines.length && !s.marks.length) return { ok: true, issues, warnings: [] as string[] };
   for (const lang of ['ar', 'en'] as Lang[]) {
     try {
       const cropped = cropScene(scene(), lang).scene;
@@ -199,7 +202,8 @@ async function check() {
       if (sides.length) issues.push(`${lang}: drawing touches the ${sides.join(', ')} edge of the image (clipped) — call fit() or enlarge the canvas.`);
     } catch (e) { issues.push(`${lang}: could not render (${(e as Error).message}).`); }
   }
-  return { ok: issues.length === 0, issues };
+  const warnings = lengthWarnings({ canvas: s.canvas, shapes: s.shapes, points: s.points, lines: s.lines, marks: s.marks, style: s.style, viewScale: s.viewScale });
+  return { ok: issues.length === 0, issues, warnings };
 }
 
 const b64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -233,6 +237,8 @@ const HELP = `window.nagwa — control Figure Studio from code. All functions ar
   nagwa.addShape(def, params?)        -> add one shape, returns its info (id, vertices)
   nagwa.setParams(shapeId, params)    -> change a shape's params (validated)
   nagwa.runTool(toolId, picks, opts?) -> run a construction tool. picks: {shape, vertex} | {shape, side, k?} | {point} | {x, y}
+  nagwa.runTool('segment', [{point}|{x,y}], {length, angle}) -> a line of exactly that length (real units; drawn = length / ratio) at that angle from the first pick.
+  nagwa.measure()                     -> { ratio, rows:[{kind, what, value, drawn?}] } every side / line length (real units) and angle. Compare with the question before handing off.
   nagwa.check()                       -> { ok, issues }: anything clipped or invalid. Fix and re-check until ok.
   nagwa.export({lang?, formats?, ratio?, name?}) -> files as data (png/pdf base64, svg text), no download dialog
   nagwa.projectText() / nagwa.loadProject(text) -> save/load the project JSON
@@ -258,6 +264,7 @@ export function installAgentApi() {
       return brief(g().shapes.find((x) => x.id === shapeId)!);
     },
     runTool,
+    measure: () => { const s = g(); const data = { canvas: s.canvas, shapes: s.shapes, points: s.points, lines: s.lines, marks: s.marks, style: s.style, viewScale: s.viewScale }; return { ratio: ratioOf(data), rows: measureScene(data).map((m) => ({ kind: m.kind, what: m.what, value: Math.round(m.value * 100) / 100, ...(m.drawn !== undefined ? { drawn: Math.round(m.drawn * 100) / 100 } : {}) })) }; },
     check,
     export: exportFiles,
     projectText: () => projectText(),

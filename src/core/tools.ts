@@ -60,6 +60,8 @@ export interface ToolOpts {
   hatchSide: 1 | -1;
   attachSize: number;
   angleText: string;
+  /** Segment tool: a typed length (real units). When above 0 the first click starts a line of this length at `angle`. */
+  length: number;
   forceVec?: boolean;
   angleFill: boolean;
   angleColor?: string;
@@ -87,6 +89,7 @@ export const DEFAULT_OPTS: ToolOpts = {
   hatchSide: -1,
   attachSize: 3,
   angleText: '',
+  length: 0,
   angleFill: false,
 };
 

@@ -4,6 +4,8 @@ import { Preview } from './components/Preview';
 import { Sidebar } from './components/Sidebar';
 import { Tooltip } from './components/Tooltip';
 import { exportZip } from './core/exportImage';
+import { lengthText, lengthWarnings, measureScene } from './core/lengths';
+import { useLengthUi } from './core/lengthUi';
 import type { Lang } from './core/types';
 import { useStore } from './core/store';
 import { AUTOSAVE_KEY, workspaceTextFromFile } from './core/project';
@@ -79,9 +81,25 @@ function ExportMenu() {
   const [err, setErr] = useState('');
   const empty = useStore((s) => s.shapes.length === 0 && s.points.length === 0 && s.lines.length === 0 && s.marks.length === 0);
 
-  const run = async () => {
-    setBusy(true);
+  const [gate, setGate] = useState<{ rows: string[]; warn: string[]; hash: string } | null>(null);
+
+  const run = async (force = false) => {
     setErr('');
+    try {
+      const s0 = useStore.getState(), ui = useLengthUi.getState();
+      const d0 = { canvas: s0.canvas, shapes: s0.shapes, points: s0.points, lines: s0.lines, marks: s0.marks, style: s0.style, viewScale: s0.viewScale };
+      const rows = measureScene(d0).filter((m) => m.kind !== 'angle');
+      /* Ask once per set of lengths. "Skip checks" turns this off for the session. */
+      if (!force && ui.confirmExport && rows.length && d0.style.lengthRatio) {
+        const hash = JSON.stringify(rows.map((m) => [m.what, Math.round(m.value * 100)]));
+        if (hash !== ui.verifiedHash) {
+          setGate({ rows: rows.slice(0, 12).map((m) => `${m.what}: ${lengthText(m.value)}`).concat(rows.length > 12 ? [`… and ${rows.length - 12} more`] : []), warn: lengthWarnings(d0), hash });
+          return;
+        }
+      }
+    } catch { /* a failed check must never block the export */ }
+    setGate(null);
+    setBusy(true);
     try {
       const s = useStore.getState();
       const data = { canvas: s.canvas, shapes: s.shapes, points: s.points, lines: s.lines, marks: s.marks, style: s.style, viewScale: s.viewScale };
@@ -108,6 +126,18 @@ function ExportMenu() {
               ))}
             </div>
           </div>
+          {gate && (
+            <div className="warn" role="alert">
+              <b>Check the lengths against the question</b>
+              <ul>{gate.rows.map((r) => <li key={r}>{r}</li>)}</ul>
+              {gate.warn.map((w) => <div key={w}>{w}</div>)}
+              <div className="chips">
+                <button className="btn primary sm" onClick={() => { useLengthUi.getState().setVerified(gate.hash); void run(true); }}>Lengths are correct, export</button>
+                <button className="btn sm" onClick={() => { useLengthUi.getState().setConfirmExport(false); void run(true); }}>Skip checks</button>
+                <button className="btn sm" onClick={() => setGate(null)}>Back</button>
+              </div>
+            </div>
+          )}
           <button className="btn primary wide" disabled={busy} onClick={() => void run()}>
             {busy ? 'Working…' : 'PNG, SVG, PDF, JSON'}
           </button>

@@ -9,6 +9,7 @@ import type { AnchorKey, DrawingKit, Lang, ProjectSettings, Vec, CanvasSize, Con
 import { lockedPaperInk } from './paper';
 import { cropViewBox, inkBoundsPx } from './crop';
 import { growRoom } from './imageFrames';
+import { typedSegmentTarget } from './lengths';
 import { setLatinInArabic } from './labels';
 import { CHART_CANVAS } from './charts';
 import './crop';
@@ -471,6 +472,13 @@ export const useStore = create<Store>((set, get) => {
         return;
       }
       const picks = [...st.picks, t];
+      if (tool.id === 'segment' && picks.length === 1 && st.toolOpts.length > 0) {
+        const r = typedSegmentTarget(data(), t, st.toolOpts.length, st.toolOpts.angle, st.style.lengthRatio);
+        if (!r) { set({ picks: [], notice: notice('error', 'Could not read that point.') }); return; }
+        if (!st.style.lengthRatio) set({ style: { ...get().style, lengthRatio: r.ratio } });
+        commitTool([t, r.target]);
+        return;
+      }
       if (tool.openEnded || picks.length < tool.steps.length) {
         set({ picks, notice: notice('info', tool.prompts[Math.min(picks.length, tool.prompts.length - 1)] ?? (tool.openEnded ? 'Click the next point, or press Enter to finish.' : stepHint(tool.steps[Math.min(picks.length, tool.steps.length - 1)]))) });
         return;

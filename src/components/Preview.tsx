@@ -1,7 +1,9 @@
 import { axisTick, unprojectAxes, projectAxes } from '../core/axes';
 import { pickAxisCoordinate } from '../core/axisActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { cardinalGuide, extraGuideAngles, snapTargetToGuides, targetScenePos } from '../core/angleSnap';
+import { alongAngle, cardinalGuide, extraGuideAngles, sceneAngle, snapTargetToGuides, snapToAngles, targetScenePos } from '../core/angleSnap';
+import { drawnLength, lengthText, measureScene, ratioOf, tierRatio } from '../core/lengths';
+import { useLengthUi } from '../core/lengthUi';
 import { fromUnits, geometryOf, toUnits, placeShape, shapeForLang } from '../core/scene';
 import { useStore } from '../core/store';
 import { GLOBAL_TOOLS, SHAPE_LINE_TOOLS, TOOL_BY_ID, stepAccepts, type Target } from '../core/tools';
@@ -336,8 +338,14 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
   };
 
+  /* Show lengths: editor-only numbers on every side, line and angle. The line label sits on the side's midpoint, angle labels sit inside the corner. */
+  const showLengths = useLengthUi((u) => u.showLengths);
+  const lengthLabels = showLengths
+    ? measureScene(data).map((m) => { const q = toPx(data, m.at); return { at: m.kind === 'angle' ? { x: q.x + 14, y: q.y - 10 } : { x: q.x, y: q.y - 9 }, text: m.kind === 'angle' ? `${lengthText(m.value)}°` : lengthText(m.value), angle: m.kind === 'angle' }; })
+    : undefined;
+
   const hover = useRef<Vec | null>(null);
-  const [guide, setGuide] = useState<{ originPx: Vec; tipPx: Vec; rays: { angle: number; tip: Vec }[]; path?: Vec[] } | null>(null);
+  const [guide, setGuide] = useState<{ originPx: Vec; tipPx: Vec; rays: { angle: number; tip: Vec }[]; path?: Vec[]; label?: string } | null>(null);
   const refreshGuide = useCallback((shift: boolean) => {
     const st = useStore.getState();
     const p = hover.current;
@@ -348,6 +356,15 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
     const origin = targetScenePos(data, last);
     if (!origin) { setGuide(null); return; }
     const originPx = toPx(data, origin);
+    /* Live readout: length (real = drawn x ratio) and angle of the line being drawn. Typed digits replace the length. */
+    const readout = (tip: Vec): string | undefined => {
+      if (st.tool !== 'segment' && st.tool !== 'polyline') return undefined;
+      const dx = tip.x - originPx.x, dy = tip.y - originPx.y, k = ratioOf(data);
+      const len = (Math.hypot(dx, dy) / (data.viewScale || 40)) * k;
+      const ang = (((Math.atan2(-dy, dx) * 180) / Math.PI) % 360 + 360) % 360;
+      const typed = useLengthUi.getState().buffer;
+      return `${typed ? typed + '|' : lengthText(len)} · ${Math.round(ang * 10) / 10}°`;
+    };
     // smooth-curve tool: preview the whole curve through every picked point and the pointer
     const curvePath = (tip: Vec): Vec[] | undefined => {
       if (st.tool !== 'polyline-curve') return undefined;
@@ -356,20 +373,48 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
     };
     const highlighted = nearestHotPoint(svgWrap.current, p);
     if (highlighted) {
-      setGuide({ originPx, tipPx: highlighted, rays: [], path: curvePath(highlighted) });
+      setGuide({ originPx, tipPx: highlighted, rays: [], path: curvePath(highlighted), label: readout(highlighted) });
       return;
     }
     if (shift && snapTools) {
       const g = cardinalGuide(data, origin, p, true, extraGuideAngles(data, last));
-      setGuide({ originPx: g.originPx, tipPx: g.tipPx, rays: g.rays, path: curvePath(g.tipPx) });
+      setGuide({ originPx: g.originPx, tipPx: g.tipPx, rays: g.rays, path: curvePath(g.tipPx), label: readout(g.tipPx) });
       return;
     }
     const open = !!TOOL_BY_ID[st.tool]?.openEnded || st.picks.length === 1;
     if (!open) { setGuide(null); return; }
-    setGuide({ originPx, tipPx: p, rays: [], path: curvePath(p) });
+    setGuide({ originPx, tipPx: p, rays: [], path: curvePath(p), label: readout(p) });
   }, [lang]);
+  const typedBuffer = useLengthUi((u) => u.buffer);
+  useEffect(() => { refreshGuide(false); }, [typedBuffer, refreshGuide]);
+  useEffect(() => { useLengthUi.getState().setBuffer(''); }, [tool, picks.length]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Shift') refreshGuide(e.type === 'keydown'); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Shift') { refreshGuide(e.type === 'keydown'); return; }
+      if (e.type !== 'keydown' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      const st = useStore.getState(), ui = useLengthUi.getState();
+      if (st.tool !== 'segment' || st.picks.length !== 1) return;
+      if (/^[0-9.]$/.test(e.key)) { e.preventDefault(); if (e.key !== '.' || !ui.buffer.includes('.')) ui.setBuffer((ui.buffer + e.key).slice(0, 8)); return; }
+      if (e.key === 'Backspace' && ui.buffer) { e.preventDefault(); ui.setBuffer(ui.buffer.slice(0, -1)); return; }
+      if (e.key === 'Enter' && ui.buffer) {
+        e.preventDefault();
+        const real = Number(ui.buffer);
+        ui.setBuffer('');
+        if (!(real > 0)) { st.notify('error', 'Type a length greater than 0.'); return; }
+        const data: SceneData = { canvas: st.canvas, shapes: st.shapes, points: st.points, lines: st.lines, marks: st.marks, style: st.style, viewScale: st.viewScale };
+        const origin = targetScenePos(data, st.picks[0]);
+        if (!origin) return;
+        const ratio = st.style.lengthRatio ?? tierRatio(real);
+        if (!st.style.lengthRatio) st.setStyle({ lengthRatio: ratio });
+        const h = hover.current;
+        let deg = h ? sceneAngle(origin, fromPx(data, h)) : 0;
+        if (e.shiftKey && h) deg = snapToAngles(deg);
+        const tip = alongAngle(origin, deg, drawnLength(real, ratio));
+        st.pickTarget({ kind: 'world', x: tip.x, y: tip.y });
+      }
+    };
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKey);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); };
@@ -547,7 +592,7 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
           onLostPointerCapture={onUp}
           onDoubleClick={onDouble}
         >
-          <SceneSvg axesTool={axesTool} data={data} lang={lang} interactive selectedId={selectedId} hot={step} picks={picks} linkPicks={tool !== 'rel-point'} angleGuide={tool === 'rel-point' ? null : guide} lockAll={lockAll} className="scene-svg" crop={crop} />
+          <SceneSvg axesTool={axesTool} data={data} lang={lang} interactive selectedId={selectedId} hot={step} picks={picks} linkPicks={tool !== 'rel-point'} angleGuide={tool === 'rel-point' ? null : guide} lengthLabels={lengthLabels} lockAll={lockAll} className="scene-svg" crop={crop} />
           {shapes.length === 0 && !useStore.getState().lines.length && !useStore.getState().points.length && <div className="empty-hint">Pick a shape from the left panel</div>}
         </div>
       </div>

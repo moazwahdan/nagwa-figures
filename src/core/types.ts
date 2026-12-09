@@ -223,6 +223,8 @@ export interface StyleSettings {
   dAsHamza: boolean;
   /** Use italic for English letters (as in Nagwa samples). */
   italicLetters: boolean;
+  /** Real length of one drawn unit (typed length / drawn length). Missing means 1. Shown only in the editor and in measure(). */
+  lengthRatio?: number;
   /** Stretch ج ح خ ه with a tatweel (جـ حـ خـ هـ). */
   arabicTatweel: boolean;
   /** Arabic A: hamza أ, or the looped alif used in some exam figures. */

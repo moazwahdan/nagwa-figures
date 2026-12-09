@@ -9,6 +9,7 @@ import { FONT_PT, STROKE_PT, ptToPx } from '../core/paper';
 import { frameSize, IMAGE_FRAMES, inferFrame, limitText, type ImageFrame } from '../core/imageFrames';
 import { geometryOf } from '../core/scene';
 import { SHAPE_DEFS } from '../core/shapes2d';
+import { useLengthUi } from '../core/lengthUi';
 import { useStore } from '../core/store';
 import { GLOBAL_TOOLS, SHAPE_LINE_TOOLS, TOOLS, TOOL_BY_ID, type ToolGroup } from '../core/tools';
 import type { AnchorKey, ShapeInstance } from '../core/types';
@@ -16,6 +17,32 @@ import { ShapeIcon } from './ShapeIcon';
 import { Tooltip } from './Tooltip';
 
 const SHAPE_FAMILIES = ['Triangles', 'Quadrilaterals', 'Polygons & circle', '3D solids', 'Axes', 'Statistics', 'Lines', 'Mechanics'] as const;
+
+function LengthsPanel() {
+  const ui = useLengthUi();
+  const ratio = useStore((st) => st.style.lengthRatio);
+  const setStyle = useStore((st) => st.setStyle);
+  const [custom, setCustom] = useState('');
+  const presets = [15, 30, 45];
+  const isCustom = !presets.includes(ui.snap);
+  return (
+    <>
+      <div className="group-title">Shift snap step</div>
+      <div className="chips">
+        {presets.map((n) => <button key={n} className={`chip sm ${ui.snap === n ? 'on' : ''}`} onClick={() => ui.setSnap(n)}>{n}°</button>)}
+        <button className={`chip sm ${isCustom ? 'on' : ''}`} onClick={() => ui.setSnap(Number(custom) || 10)}>Custom</button>
+        {isCustom && <input type="number" aria-label="Custom snap step in degrees" min={1} max={180} value={custom || ui.snap} onChange={(e) => { setCustom(e.target.value); ui.setSnap(Number(e.target.value)); }} style={{ width: 56 }} />}
+      </div>
+      <label className="check"><input type="checkbox" checked={ui.showLengths} onChange={(e) => ui.setShowLengths(e.target.checked)} />Show lengths and angles (editor only)</label>
+      <div className="group-title">Ratio</div>
+      <div className="small muted">{ratio && ratio !== 1 ? `Typed length ÷ ${ratio} = drawn length.` : 'Typed length = drawn length (ratio 1).'} The first length you type picks the ratio: up to 10 ÷1, 11–50 ÷5, 51–100 ÷10, 101–500 ÷50, 501–1000 ÷100, then ÷10 per decade.</div>
+      <div className="chips">
+        <button className="chip sm" disabled={!ratio} onClick={() => setStyle({ lengthRatio: undefined })}>Reset ratio</button>
+      </div>
+      <label className="check"><input type="checkbox" checked={ui.confirmExport} onChange={(e) => ui.setConfirmExport(e.target.checked)} />Ask me to confirm lengths before export</label>
+    </>
+  );
+}
 
 function Section({ title, children, open: o = true, count, tip }: { title: string; children: React.ReactNode; open?: boolean; count?: number; tip?: string }) {
   const [open, setOpen] = useState(o);
@@ -103,6 +130,7 @@ function ToolOptions({ group }: { group: ToolGroup }) {
       {(tool === 'segment'||tool==='force-line'||tool==='draw-force') && (
         <>
         <label className="check"><input type="checkbox" checked={o.dashed} onChange={(e) => set({ dashed: e.target.checked })} />Dashed</label>
+        {tool==='segment'&&<Tooltip tip="Type a length to draw a line of exactly that length: set it here, then click only the first point. 0 = off. You can also click the first point, type the number and press Enter."><div className="fields"><label className="field"><span>Length</span><input type="number" aria-label="Typed length" min={0} step={0.5} value={o.length||''} placeholder="off" onChange={e=>set({length:Math.max(0,Number(e.target.value)||0)})} /></label><label className="field"><span>Angle °</span><input type="number" aria-label="Typed length angle" step={5} value={o.angle} onChange={e=>set({angle:Number(e.target.value)||0})} /></label></div></Tooltip>}
         {tool==='segment'&&<label><span>Arrow</span><select value={o.arrow} onChange={e=>set({arrow:e.target.value as typeof o.arrow})}><option value="none">No arrow</option><option value="start">At start</option><option value="end">At end</option><option value="both">Both ends</option><option value="middle">In the middle</option></select></label>}
         {(tool==='force-line'||tool==='draw-force')&&<>
           <label><span>Arrow</span><select value={o.arrow} onChange={e=>set({arrow:e.target.value as typeof o.arrow})}><option value="none">Auto</option><option value="end">At the end</option><option value="middle">In the middle</option><option value="start">At the start</option><option value="both">Both ends</option></select></label>
@@ -337,6 +365,7 @@ export function Sidebar() {
           <>
             <Section title="Canvas">{canvasBlock}</Section>
             <Section title="Style">{styleBlock}</Section>
+            <Section title="Lengths" open={false} tip="Editor helpers for drawing to scale. Type a length after the first point of a Line and press Enter; Shift snaps the angle. Nothing here is exported."><LengthsPanel /></Section>
           </>
         )}
 

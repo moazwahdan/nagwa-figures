@@ -4,14 +4,18 @@ import type { Target } from './tools';
 import { buildWorld, fromPx, ownerOfRef, toPx } from './world';
 import type { SceneData } from './types';
 
-export const CARDINAL_DEG = [0, 45, 90, 135, 180, 225, 270, 315];
+/** Shift snaps to multiples of this many degrees (45 by default; the Lengths panel changes it). */
+let snapStep = 45;
+export const setSnapStep = (n: number) => { snapStep = n; };
+export const getSnapStep = () => snapStep;
+export const cardinalDegs = (): number[] => { const out: number[] = []; for (let a = 0; a < 360 - 1e-9; a += snapStep) out.push(Math.round(a * 1e6) / 1e6); return out; };
 
 const wrap = (d: number) => ((d % 360) + 360) % 360;
 const angDiff = (a: number, b: number) => Math.min(wrap(a - b), wrap(b - a));
 
 export function snapToAngles(deg: number, extras: number[] = []): number {
   const a = wrap(deg);
-  const cand = [...CARDINAL_DEG, ...extras.map(wrap)];
+  const cand = [...cardinalDegs(), ...extras.map(wrap)];
   return cand.reduce((best, c) => (angDiff(a, c) < angDiff(a, best) ? c : best), cand[0]);
 }
 
@@ -89,7 +93,7 @@ export function cardinalGuide(data: SceneData, origin: Vec, mousePx: Vec, snap: 
   const dist = Math.hypot(mouse.x - origin.x, mouse.y - origin.y);
   const deg = snap ? snapToAngles(sceneAngle(origin, mouse), extras) : sceneAngle(origin, mouse);
   const far = Math.max(data.canvas.w, data.canvas.h) / (data.viewScale || 40);
-  const angles = [...CARDINAL_DEG, ...extras.map(wrap)];
+  const angles = [...cardinalDegs(), ...extras.map(wrap)];
   const seen = new Set<string>();
   const rays = angles.filter(a => { const k = wrap(a).toFixed(1); if (seen.has(k)) return false; seen.add(k); return true; }).map(angle => ({ angle, tip: toPx(data, alongAngle(origin, angle, far)) }));
   return {

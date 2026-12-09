@@ -36,7 +36,9 @@ interface Props {
   hot?: StepKind | null;
   picks?: Target[];
   linkPicks?: boolean;
-  angleGuide?: { originPx: Vec; tipPx: Vec; rays: { angle: number; tip: Vec }[]; path?: Vec[] } | null;
+  angleGuide?: { originPx: Vec; tipPx: Vec; rays: { angle: number; tip: Vec }[]; path?: Vec[]; label?: string } | null;
+  /** Editor-only length / angle numbers drawn over the figure (never exported). `at` is in px. */
+  lengthLabels?: { at: Vec; text: string; angle?: boolean }[];
   lockAll?: boolean;
   /** extra CSS (embedded @font-face when exporting) */
   css?: string;
@@ -61,7 +63,7 @@ export function boundsPx(p: Placed): { x: number; y: number; w: number; h: numbe
   return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 }
 
-export function SceneSvg({ axesTool, data: rawData, lang, interactive = false, selectedId = null, hot = null, picks = [], linkPicks = true, angleGuide = null, lockAll = false, css, className, style, crop = null }: Props) {
+export function SceneSvg({ axesTool, data: rawData, lang, interactive = false, selectedId = null, hot = null, picks = [], linkPicks = true, angleGuide = null, lengthLabels, lockAll = false, css, className, style, crop = null }: Props) {
   const data = dataForLang(rawData, lang);
   /* Formulas inside notes are measured after they are typeset. Redraw once they are ready so the selection box matches the text. */
   const [, setBakeTick] = useState(0);
@@ -778,6 +780,12 @@ export function SceneSvg({ axesTool, data: rawData, lang, interactive = false, s
             ? <path d={catmull(angleGuide.path)} fill="none" strokeWidth={2 * ui} strokeDasharray={`${5 * ui} ${4 * ui}`} strokeLinejoin="round" />
             : <line x1={angleGuide.originPx.x} y1={angleGuide.originPx.y} x2={angleGuide.tipPx.x} y2={angleGuide.tipPx.y} strokeWidth={2 * ui} strokeDasharray={`${5 * ui} ${4 * ui}`} />}
           <circle cx={angleGuide.tipPx.x} cy={angleGuide.tipPx.y} r={5 * ui} fill="#4f6bed" stroke="none" />
+          {angleGuide.label && <text x={angleGuide.tipPx.x + 10 * ui} y={angleGuide.tipPx.y - 10 * ui} fontSize={13 * ui} fontFamily="system-ui, sans-serif" fill="#4f6bed" stroke="#fff" strokeWidth={3 * ui} paintOrder="stroke" strokeDasharray="none" data-length-readout="">{angleGuide.label}</text>}
+        </g>
+      )}
+      {lengthLabels && lengthLabels.length > 0 && (
+        <g pointerEvents="none" data-length-overlay="">
+          {lengthLabels.map((l, i) => <text key={i} x={l.at.x} y={l.at.y} textAnchor="middle" dy="0.35em" fontSize={11 * ui} fontFamily="system-ui, sans-serif" fill={l.angle ? '#b4570a' : '#0a7a4b'} stroke="#fff" strokeWidth={3 * ui} paintOrder="stroke" strokeLinejoin="round">{l.text}</text>)}
         </g>
       )}
       {overlay}
