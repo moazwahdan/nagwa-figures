@@ -408,7 +408,7 @@ export const useStore = create<Store>((set, get) => {
     },
     clearAll: () => {
       push();
-      set({ shapes: [], points: [], lines: [], marks: [], selectedId: null, axesTool:null, picks: [], textComposer: null, langView: null });
+      set({ shapes: [], points: [], lines: [], marks: [], selectedId: null, axesTool:null, picks: [], textComposer: null, langView: null, style: { ...get().style, lengthRatio: undefined } });
     },
     setTheme: (theme) => set({ theme }),
     setFileName: (fileName) => set({ fileName }),

@@ -36,6 +36,7 @@ const angleAt = (p: Vec, a: Vec, b: Vec) => {
 export function measureScene(data: SceneData): Measure[] {
   const out: Measure[] = [];
   const k = ratioOf(data);
+  let lineNo = 0;
   for (const s of data.shapes) {
     const def = DEF_BY_ID[s.defId];
     if (!def || s.caption || s.chart || s.axes || def.group === 'Mechanics' || def.group === 'Statistics' || def.group === 'Axes') continue;
@@ -47,7 +48,7 @@ export function measureScene(data: SceneData): Measure[] {
     const free = s.defId === 'free-poly';
     for (let i = 0; i < (closed ? n : n - 1); i++) {
       const a = P[i], b = P[(i + 1) % n], drawn = Math.hypot(b.x - a.x, b.y - a.y);
-      out.push({ kind: free ? 'line' : 'side', what: free ? `line ${i + 1}` : `${names[i] ?? i + 1}${names[(i + 1) % n] ?? (i + 2)}`, at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, drawn, value: drawn * k });
+      out.push({ kind: free ? 'line' : 'side', what: free ? `line ${++lineNo}` : `${names[i] ?? i + 1}${names[(i + 1) % n] ?? (i + 2)}`, at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, drawn, value: drawn * k });
     }
     if (!free && closed) for (let i = 0; i < n; i++) out.push({ kind: 'angle', what: `angle ${names[i] ?? i + 1}`, at: P[i], value: angleAt(P[i], P[(i + n - 1) % n], P[(i + 1) % n]) });
   }
@@ -57,7 +58,7 @@ export function measureScene(data: SceneData): Measure[] {
     const A = w.ref(l.a), B = w.ref(l.b);
     if (!A || !B) continue;
     const drawn = Math.hypot(B.x - A.x, B.y - A.y);
-    out.push({ kind: 'line', what: `line ${l.id}`, at: { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }, drawn, value: drawn * k });
+    out.push({ kind: 'line', what: `line ${++lineNo}`, at: { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }, drawn, value: drawn * k });
   }
   for (const m of data.marks) {
     if (m.kind !== 'angle') continue;
