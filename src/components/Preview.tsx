@@ -1,7 +1,7 @@
 import { axisTick, unprojectAxes, projectAxes } from '../core/axes';
 import { pickAxisCoordinate } from '../core/axisActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { alongAngle, cardinalGuide, extraGuideAngles, sceneAngle, snapTargetToGuides, snapToAngles, targetScenePos } from '../core/angleSnap';
+import { alongAngle, cardinalGuide, extraGuideAngles, sceneAngle, snapTargetToGuides, targetScenePos } from '../core/angleSnap';
 import { drawnLength, lengthText, measureScene, ratioOf, tierRatio } from '../core/lengths';
 import { useLengthUi } from '../core/lengthUi';
 import { fromUnits, geometryOf, toUnits, placeShape, shapeForLang } from '../core/scene';
@@ -345,6 +345,8 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
     : undefined;
 
   const hover = useRef<Vec | null>(null);
+  /** Where the dashed guide ended at the last refresh: already angle-snapped if Shift was held then. */
+  const lastTip = useRef<Vec | null>(null);
   const [guide, setGuide] = useState<{ originPx: Vec; tipPx: Vec; rays: { angle: number; tip: Vec }[]; path?: Vec[]; label?: string } | null>(null);
   const refreshGuide = useCallback((shift: boolean) => {
     const st = useStore.getState();
@@ -358,6 +360,7 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
     const originPx = toPx(data, origin);
     /* Live readout: length (real = drawn x ratio) and angle of the line being drawn. Typed digits replace the length. */
     const readout = (tip: Vec): string | undefined => {
+      lastTip.current = tip;
       if (st.tool !== 'segment' && st.tool !== 'polyline') return undefined;
       const dx = tip.x - originPx.x, dy = tip.y - originPx.y, k = ratioOf(data);
       const len = (Math.hypot(dx, dy) / (data.viewScale || 40)) * k;
@@ -396,7 +399,9 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
       const st = useStore.getState(), ui = useLengthUi.getState();
       if (st.tool !== 'segment' || st.picks.length !== 1) return;
-      if (/^[0-9.]$/.test(e.key)) { e.preventDefault(); if (e.key !== '.' || !ui.buffer.includes('.')) ui.setBuffer((ui.buffer + e.key).slice(0, 8)); return; }
+      /* e.code, not e.key: with Shift held the key reports "!" or "@" instead of the digit. */
+      const dm = /^(?:Digit|Numpad)([0-9])$/.exec(e.code), dot = e.code === 'Period' || e.code === 'NumpadDecimal';
+      if (dm || dot) { const ch = dm ? dm[1] : '.'; e.preventDefault(); if (ch !== '.' || !ui.buffer.includes('.')) ui.setBuffer((ui.buffer + ch).slice(0, 8)); return; }
       if (e.key === 'Backspace' && ui.buffer) { e.preventDefault(); ui.setBuffer(ui.buffer.slice(0, -1)); return; }
       if (e.key === 'Enter' && ui.buffer) {
         e.preventDefault();
@@ -408,9 +413,8 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
         if (!origin) return;
         const ratio = st.style.lengthRatio ?? tierRatio(real);
         if (!st.style.lengthRatio) st.setStyle({ lengthRatio: ratio });
-        const h = hover.current;
-        let deg = h ? sceneAngle(origin, fromPx(data, h)) : 0;
-        if (e.shiftKey && h) deg = snapToAngles(deg);
+        const h = lastTip.current ?? hover.current;
+        const deg = h ? sceneAngle(origin, fromPx(data, h)) : 0;
         const tip = alongAngle(origin, deg, drawnLength(real, ratio));
         st.pickTarget({ kind: 'world', x: tip.x, y: tip.y });
       }
