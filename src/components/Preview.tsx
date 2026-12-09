@@ -109,7 +109,22 @@ function LengthPrompt({ active, onSubmit }: { active: boolean; onSubmit: (real: 
     <div className="length-prompt" style={{ position: 'fixed', left: '50%', bottom: 28, transform: 'translateX(-50%)', zIndex: 50, background: '#fff', border: '1px solid #4f6bed', borderRadius: 8, padding: '8px 10px', boxShadow: '0 4px 16px rgba(0,0,0,.18)', display: 'flex', gap: 8, alignItems: 'center' }} onPointerDown={(e) => e.stopPropagation()}>
       <span style={{ fontSize: 13 }}>Length</span>
       <input ref={ref} aria-label="Line length" inputMode="decimal" value={text} placeholder="e.g. 3.5 or 7/2" style={{ width: 110 }} onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape') { e.preventDefault(); setClosed(true); } }} />
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          /* Shift is held to snap the angle, which turns 5 into % and / into ?. Insert the plain character instead. */
+          if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const dm = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
+            const ch = dm ? dm[1] : e.code === 'Period' || e.code === 'NumpadDecimal' ? '.' : e.code === 'Comma' ? ',' : e.code === 'Slash' || e.code === 'NumpadDivide' ? '/' : '';
+            if (ch) {
+              e.preventDefault();
+              const el = e.currentTarget, a0 = el.selectionStart ?? text.length, b0 = el.selectionEnd ?? text.length;
+              setText(text.slice(0, a0) + ch + text.slice(b0));
+              window.setTimeout(() => el.setSelectionRange(a0 + 1, a0 + 1), 0);
+              return;
+            }
+          }
+          if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape') { e.preventDefault(); setClosed(true); }
+        }} />
       <button className="btn primary sm" disabled={parseLength(text) === null} onClick={go}>Draw</button>
       <button className="btn sm" onClick={() => setClosed(true)}>Hide</button>
     </div>
