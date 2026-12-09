@@ -10,6 +10,8 @@ nagwa.help()        // one-screen guide
 nagwa.describe()    // every shape (with param ranges), every tool (with steps), tool options, rules
 await nagwa.build({ shapes: [{ def: 'tri-right' }] })   // build a whole figure in one call, then fit
 (await nagwa.check())                                   // { ok, issues } — nothing clipped or invalid?
+(await nagwa.runTool('segment',[{x:0,y:0}],{length:30,angle:30}))  // exact typed length; drawn = length ÷ ratio (≤10 ÷1, ≤50 ÷5, ≤100 ÷10, …)
+nagwa.measure()                                        // { ratio, rows:[{kind,what,value,drawn?}] } lengths (real units) and angles; check() also returns warnings
 await nagwa.export({ lang: 'both', formats: ['png', 'svg'] })  // files as data, no download dialog
 ```
 
