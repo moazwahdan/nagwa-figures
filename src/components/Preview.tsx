@@ -2,7 +2,7 @@ import { axisTick, unprojectAxes, projectAxes } from '../core/axes';
 import { pickAxisCoordinate } from '../core/axisActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { alongAngle, cardinalGuide, extraGuideAngles, sceneAngle, snapTargetToGuides, targetScenePos } from '../core/angleSnap';
-import { drawnLength, lengthText, measureScene, ratioOf, tierRatio } from '../core/lengths';
+import { drawnLength, lengthText, measureScene, parseLength, ratioOf, tierRatio } from '../core/lengths';
 import { useLengthUi } from '../core/lengthUi';
 import { fromUnits, geometryOf, toUnits, placeShape, shapeForLang } from '../core/scene';
 import { useStore } from '../core/store';
@@ -92,6 +92,28 @@ function parseRef(s: string | null): Ref | null {
     /* ignore */
   }
   return null;
+}
+
+const LIVE_PREVIEWS = new Set<symbol>();
+
+/** Optional box that opens after the first point of a Line (turned on in Shapes → Lengths): type a length such as 3.5 or 7/2 and press Enter. */
+function LengthPrompt({ active, onSubmit }: { active: boolean; onSubmit: (real: number) => void }) {
+  const on = useLengthUi((u) => u.promptAfterFirst);
+  const [text, setText] = useState('');
+  const [closed, setClosed] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { setText(''); setClosed(false); if (active && on) window.setTimeout(() => ref.current?.focus(), 0); }, [active, on]);
+  if (!active || !on || closed) return null;
+  const go = () => { const v = parseLength(text); if (v === null) return; onSubmit(v); };
+  return (
+    <div className="length-prompt" style={{ position: 'fixed', left: '50%', bottom: 28, transform: 'translateX(-50%)', zIndex: 50, background: '#fff', border: '1px solid #4f6bed', borderRadius: 8, padding: '8px 10px', boxShadow: '0 4px 16px rgba(0,0,0,.18)', display: 'flex', gap: 8, alignItems: 'center' }} onPointerDown={(e) => e.stopPropagation()}>
+      <span style={{ fontSize: 13 }}>Length</span>
+      <input ref={ref} aria-label="Line length" inputMode="decimal" value={text} placeholder="e.g. 3.5 or 7/2" style={{ width: 110 }} onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape') { e.preventDefault(); setClosed(true); } }} />
+      <button className="btn primary sm" disabled={parseLength(text) === null} onClick={go}>Draw</button>
+      <button className="btn sm" onClick={() => setClosed(true)}>Hide</button>
+    </div>
+  );
 }
 
 export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
@@ -388,11 +410,37 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
     if (!open) { setGuide(null); return; }
     setGuide({ originPx, tipPx: p, rays: [], path: curvePath(p), label: readout(p) });
   }, [lang]);
+  /* Both language previews are mounted; only the first one handles typed lengths and shows the length box. */
+  const [owner, setOwner] = useState(false);
+  useEffect(() => {
+    const id = Symbol('preview');
+    LIVE_PREVIEWS.add(id);
+    const upd = () => setOwner([...LIVE_PREVIEWS][0] === id);
+    upd();
+    window.addEventListener('preview-owner', upd);
+    return () => { LIVE_PREVIEWS.delete(id); window.removeEventListener('preview-owner', upd); window.dispatchEvent(new Event('preview-owner')); };
+  }, []);
+  /** Draw the line being started with a typed real length, in the direction the guide last showed. */
+  const commitTyped = useCallback((real: number) => {
+    const st = useStore.getState();
+    if (st.tool !== 'segment' || st.picks.length !== 1) return;
+    if (!(real > 0)) { st.notify('error', 'Type a length greater than 0.'); return; }
+    const data: SceneData = { canvas: st.canvas, shapes: st.shapes, points: st.points, lines: st.lines, marks: st.marks, style: st.style, viewScale: st.viewScale };
+    const origin = targetScenePos(data, st.picks[0]);
+    if (!origin) return;
+    const ratio = st.style.lengthRatio ?? tierRatio(real);
+    if (!st.style.lengthRatio) st.setStyle({ lengthRatio: ratio });
+    const h = lastTip.current ?? hover.current;
+    const deg = h ? sceneAngle(origin, fromPx(data, h)) : 0;
+    const tip = alongAngle(origin, deg, drawnLength(real, ratio));
+    st.pickTarget({ kind: 'world', x: tip.x, y: tip.y });
+  }, []);
   const typedBuffer = useLengthUi((u) => u.buffer);
   useEffect(() => { refreshGuide(false); }, [typedBuffer, refreshGuide]);
   useEffect(() => { useLengthUi.getState().setBuffer(''); }, [tool, picks.length]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (!owner && e.key !== 'Shift') return;
       if (e.key === 'Shift') { refreshGuide(e.type === 'keydown'); return; }
       if (e.type !== 'keydown' || e.ctrlKey || e.metaKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
@@ -407,22 +455,13 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
         e.preventDefault();
         const real = Number(ui.buffer);
         ui.setBuffer('');
-        if (!(real > 0)) { st.notify('error', 'Type a length greater than 0.'); return; }
-        const data: SceneData = { canvas: st.canvas, shapes: st.shapes, points: st.points, lines: st.lines, marks: st.marks, style: st.style, viewScale: st.viewScale };
-        const origin = targetScenePos(data, st.picks[0]);
-        if (!origin) return;
-        const ratio = st.style.lengthRatio ?? tierRatio(real);
-        if (!st.style.lengthRatio) st.setStyle({ lengthRatio: ratio });
-        const h = lastTip.current ?? hover.current;
-        const deg = h ? sceneAngle(origin, fromPx(data, h)) : 0;
-        const tip = alongAngle(origin, deg, drawnLength(real, ratio));
-        st.pickTarget({ kind: 'world', x: tip.x, y: tip.y });
+        commitTyped(real);
       }
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKey);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); };
-  }, [refreshGuide, tool, picks]);
+  }, [refreshGuide, tool, picks, owner, commitTyped]);
 
   const onMove = (e: React.PointerEvent) => {
     hover.current = toSvg(e);
@@ -597,6 +636,7 @@ export function Preview({ lang, zoom = 1 }: { lang: Lang; zoom?: number }) {
           onDoubleClick={onDouble}
         >
           <SceneSvg axesTool={axesTool} data={data} lang={lang} interactive selectedId={selectedId} hot={step} picks={picks} linkPicks={tool !== 'rel-point'} angleGuide={tool === 'rel-point' ? null : guide} lengthLabels={lengthLabels} lockAll={lockAll} className="scene-svg" crop={crop} />
+          {owner && <LengthPrompt active={tool === 'segment' && picks.length === 1} onSubmit={commitTyped} />}
           {shapes.length === 0 && !useStore.getState().lines.length && !useStore.getState().points.length && <div className="empty-hint">Pick a shape from the left panel</div>}
         </div>
       </div>

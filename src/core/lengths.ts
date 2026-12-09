@@ -89,3 +89,12 @@ export function typedSegmentTarget(data: SceneData, from: Target, real: number, 
   const tip = alongAngle(o, deg, drawnLength(real, k));
   return { target: { kind: 'world', x: tip.x, y: tip.y }, ratio: k };
 }
+
+/** A typed length: 3.5, 3,5 or a fraction such as 7/2. Null when it is not a positive number. */
+export function parseLength(text: string): number | null {
+  const t = text.trim().replace(',', '.');
+  if (!t) return null;
+  const f = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(t);
+  const v = f ? Number(f[1]) / Number(f[2]) : /^\d*\.?\d+$/.test(t) ? Number(t) : NaN;
+  return Number.isFinite(v) && v > 0 ? v : null;
+}

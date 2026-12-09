@@ -10,6 +10,7 @@ import { frameSize, IMAGE_FRAMES, inferFrame, limitText, type ImageFrame } from 
 import { geometryOf } from '../core/scene';
 import { SHAPE_DEFS } from '../core/shapes2d';
 import { useLengthUi } from '../core/lengthUi';
+import { LENGTH_TIERS } from '../core/lengths';
 import { useStore } from '../core/store';
 import { GLOBAL_TOOLS, SHAPE_LINE_TOOLS, TOOLS, TOOL_BY_ID, type ToolGroup } from '../core/tools';
 import type { AnchorKey, ShapeInstance } from '../core/types';
@@ -34,8 +35,17 @@ function LengthsPanel() {
         {isCustom && <input type="number" aria-label="Custom snap step in degrees" min={1} max={180} value={custom || ui.snap} onChange={(e) => { setCustom(e.target.value); ui.setSnap(Number(e.target.value)); }} style={{ width: 56 }} />}
       </div>
       <label className="check"><input type="checkbox" checked={ui.showLengths} onChange={(e) => ui.setShowLengths(e.target.checked)} />Show lengths and angles (editor only)</label>
-      <div className="group-title">Ratio</div>
-      <div className="small muted">{ratio && ratio !== 1 ? `Typed length ÷ ${ratio} = drawn length.` : 'Typed length = drawn length (ratio 1).'} The first length you type picks the ratio: up to 10 ÷1, 11–50 ÷5, 51–100 ÷10, 101–500 ÷50, 501–1000 ÷100, then ÷10 per decade.</div>
+      <label className="check"><input type="checkbox" checked={ui.promptAfterFirst} onChange={(e) => ui.setPromptAfterFirst(e.target.checked)} />Ask for the length after the first point of a Line</label>
+      <div className="group-title">Ratio ranges</div>
+      <div className="small muted">The first length you type in an image picks its ratio. Drawn length = typed length ÷ ratio. Keep the lengths of one image in the same range.</div>
+      <table className="ratio-table" style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+        <thead><tr><th align="left">Typed length</th><th align="left">Ratio (÷)</th></tr></thead>
+        <tbody>
+          {LENGTH_TIERS.map((t, i) => <tr key={t.max} style={ratio === t.ratio || (!ratio && t.ratio === 1) ? { fontWeight: 700 } : undefined}><td>{i === 0 ? `up to ${t.max}` : `${LENGTH_TIERS[i - 1].max + 1} – ${t.max}`}</td><td>{t.ratio}</td></tr>)}
+          <tr><td>above {LENGTH_TIERS[LENGTH_TIERS.length - 1].max}</td><td>÷10 per decade</td></tr>
+        </tbody>
+      </table>
+      <div className="small">{ratio && ratio !== 1 ? `This image: ratio ${ratio}.` : 'This image: ratio 1 (no length typed yet).'}</div>
       <div className="chips">
         <button className="chip sm" disabled={!ratio} onClick={() => setStyle({ lengthRatio: undefined })}>Reset ratio</button>
       </div>
@@ -302,12 +312,6 @@ export function Sidebar() {
           <span>Free poly line (curved)</span>
         </button>
       </Tooltip>
-      <Tooltip tip="A number line (one-dimensional axis) with ticks, numbers and points. Use the Tools tab to place points on it.">
-        <button data-shape="axes-1d" aria-label="1D axis" className="tile" onClick={()=>addShape('axes-1d')}>
-          <ShapeIcon defId="axes-1d"/>
-          <span>1D axis (number line)</span>
-        </button>
-      </Tooltip>
     </div>
   );
 
@@ -365,7 +369,7 @@ export function Sidebar() {
           <>
             <Section title="Canvas">{canvasBlock}</Section>
             <Section title="Style">{styleBlock}</Section>
-            <Section title="Lengths" open={false} tip="Editor helpers for drawing to scale. Type a length after the first point of a Line and press Enter; Shift snaps the angle. Nothing here is exported."><LengthsPanel /></Section>
+            <Section title="Lengths" tip="Editor helpers for drawing to scale. Type a length after the first point of a Line and press Enter; Shift snaps the angle. Nothing here is exported."><LengthsPanel /></Section>
           </>
         )}
 
