@@ -274,6 +274,12 @@ export function Sidebar() {
           <span>Free poly line (curved)</span>
         </button>
       </Tooltip>
+      <Tooltip tip="A number line (one-dimensional axis) with ticks, numbers and points. Use the Tools tab to place points on it.">
+        <button data-shape="axes-1d" aria-label="1D axis" className="tile" onClick={()=>addShape('axes-1d')}>
+          <ShapeIcon defId="axes-1d"/>
+          <span>1D axis (number line)</span>
+        </button>
+      </Tooltip>
     </div>
   );
 

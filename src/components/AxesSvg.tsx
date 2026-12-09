@@ -14,7 +14,7 @@ export function AxesSvg({data,shape:s,lang,interactive,lockAll,tool}:{data:Scene
   const txt=(key:string,pos:Vec,text:string,size=fs,kind?:'tick'|'fn')=>{const n=s.nudgeByLang?.[lang]?.[key]??s.nudge[key];return <Txt key={key} pos={{x:pos.x+(n?.x??0),y:pos.y+(n?.y??0)}} text={text} lang={lang} size={size} interactive={interactive} locked={locked} owner={s.id} shapeId={s.id} labelKey={key} direction={kind==='tick'||kind==='fn'?'ltr':undefined} paint={kind==='fn'&&lang==='ar'?'fn-rtl':undefined}/>;};
   const number=(n:number)=>{const abs=formatNumber(Math.abs(n)),digits=lang==='ar'?toArabicDigits(abs):abs;if(n<-1e-8)return lang==='ar'?digits+'−':'-'+abs;return lang==='ar'?digits:formatNumber(n);};
   const tickText=(n:number,key:'x'|'y'|'z')=>{const sym=axisUsesTickUnit(a,key)?renderSymbol(a.tickUnit??''):'';if(!sym)return number(n);const abs=Math.abs(n),coef=abs<1e-8?'0':Math.abs(abs-1)<1e-6?'':formatNumber(abs),ar=lang==='ar'?toArabicDigits(coef):coef,body=lang==='ar'?sym+ar:ar+sym;if(n<-1e-8)return lang==='ar'?body+'−':'-'+body;return body;};
-  const coord=(p:AxisCoord)=>'('+[p.x,p.y,...a.dimension===3?[p.z]:[]].map(number).join(lang==='ar'?'، ':', ')+')';
+  const coord=(p:AxisCoord)=>'('+[p.x,...a.dimension>1?[p.y]:[],...a.dimension===3?[p.z]:[]].map(number).join(lang==='ar'?'، ':', ')+')';
   const grid=[],ticks=[],axisLines=[],arrows:ReactElement[]=[],texts=[];const zero={x:0,y:0,z:0},origin=P(zero);
   const nScale=axisNumberSize(a);
   const arrowLen=stroke*ARROW_TO_STROKE*HEAD_LEN,extra=arrowLen+stroke*3;

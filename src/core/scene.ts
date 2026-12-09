@@ -73,7 +73,7 @@ export function newShape(defId: string, given?: Record<string, number>): ShapeIn
     id: uid(),
     defId,
     params,
-    ...(def.kind==='axes'?{axes:defaultAxes(defId==='axes-3d'?3:2)}:{}),
+    ...(def.kind==='axes'?{axes:defaultAxes(defId==='axes-3d'?3:defId==='axes-1d'?1:2)}:{}),
     ...(def.kind==='chart'?{chart:defaultChart(defId.replace('chart-','') as 'bar'|'line'|'dot')}:{}),
     ...(def.kind === "solid" ? { solid: JSON.parse(JSON.stringify({ ...DEFAULT_SOLID, ...(defId === "solid-sphere" || defId === "solid-cylinder" || defId === "solid-cone" ? { projection: "orthographic", angle: 25 } : {}) })) } : {}),
     offset: { x: 0, y: 0 },

@@ -1,7 +1,7 @@
 import { EquationEditor } from './EquationEditor';
 import { FunctionEditor } from './FunctionEditor';
 import { useEffect, useState } from 'react';
-import { AXIS_KEYS, AXIS_RAYS, PRESETS_2D, PRESETS_3D, axisNumberSize, axisTick, presetRanges } from '../core/axes';
+import { AXIS_KEYS, AXIS_RAYS, PRESETS_1D, PRESETS_2D, PRESETS_3D, axisNumberSize, axisTick, presetRanges } from '../core/axes';
 import { addAxisItem, editAxisPoint, parseAxisNumber, patchAxes, removeAxisPoint, startAxisTool } from '../core/axisActions';
 import { useStore } from '../core/store';
 import type { AxisCoord, AxisKey, AxisPoint, AxesSettings, AxesTool, ShapeInstance } from '../core/types';
@@ -14,7 +14,7 @@ export function AxesInspector({s}:{s:ShapeInstance}){
   useEffect(()=>{const t=axisTick(a,applyTo==='all'?'x':applyTo);setRange(Object.fromEntries(Object.entries(s.params).map(([k,v])=>[k,String(v)])));setSpacing(String(t.spacing));setSteps(String(t.steps));setNSize(String(Math.round(axisNumberSize(a)*100)));setUnit(a.tickUnit??'');},[s.id,s.params,a.step,a.axisTicks,a.numberStep,a.numberSize,a.tickUnit,applyTo]);
   const run=(fn:()=>void)=>{try{fn();setError('');useStore.getState().clearNotice();}catch(e){setError((e as Error).message);useStore.getState().notify('error',(e as Error).message);}};
   const patch=(p:Partial<AxesSettings>,fit=false)=>run(()=>patchAxes(s.id,p,undefined,fit));
-  const presets=a.dimension===2?PRESETS_2D:[{name:'Equal positive / negative',long:[]},...PRESETS_3D];
+  const presets=a.dimension===1?PRESETS_1D:a.dimension===2?PRESETS_2D:[{name:'Equal positive / negative',long:[]},...PRESETS_3D];
   const commitUnit=()=>{if(unit!==(a.tickUnit??''))patch({tickUnit:unit});};
   return <div className="panel axes-panel">
     <div className="insp-title">{a.dimension}D axes <span className="actions"><button className="icon-btn" aria-label="Duplicate axes" onClick={()=>useStore.getState().duplicateShape(s.id)}>⧉</button><button className="icon-btn danger" aria-label="Delete axes" onClick={()=>useStore.getState().removeShape(s.id)}>✕</button></span></div>
@@ -39,7 +39,7 @@ export function AxesInspector({s}:{s:ShapeInstance}){
     <label className="slider"><span>Axis number size <b>{nSize}%</b></span><input aria-label="Axis number size" type="range" min="40" max="220" step="5" value={nSize} onChange={e=>setNSize(e.target.value)} /></label>
     <button className="btn ghost wide" onClick={()=>run(()=>{const sp=parseAxisNumber(spacing,'Spacing'),st=parseAxisNumber(steps,'Steps');const targets=applyTo==='all'?keys:[applyTo];const axisTicks={...a.axisTicks};for(const k of targets)axisTicks[k]={spacing:sp,steps:st};patchAxes(s.id,{axisTicks,step:axisTick({...a,axisTicks},'x').spacing,numberSize:parseAxisNumber(nSize,'Axis number size')/100});})}>Apply numbering</button>
     <div className="group-title">Hide numbers on</div>
-    <div className="chips">{AXIS_RAYS.filter(r=>a.dimension===3||r.startsWith('x')||r.startsWith('y')).map(r=>{const on=a.hideRays?.includes(r);return <button key={r} className={`chip sm ${on?'on':''}`} aria-pressed={!!on} onClick={()=>patch({hideRays:on?(a.hideRays??[]).filter(x=>x!==r):[...a.hideRays??[],r]})}>{r.toUpperCase()}</button>;})}</div>
+    <div className="chips">{AXIS_RAYS.filter(r=>a.dimension===3||r.startsWith('x')||(a.dimension===2&&r.startsWith('y'))).map(r=>{const on=a.hideRays?.includes(r);return <button key={r} className={`chip sm ${on?'on':''}`} aria-pressed={!!on} onClick={()=>patch({hideRays:on?(a.hideRays??[]).filter(x=>x!==r):[...a.hideRays??[],r]})}>{r.toUpperCase()}</button>;})}</div>
     <Tooltip tip="Empty keeps 1, 2, 3. pi or \pi draws π, 2π, 3π on the axes you select (Arabic reads 2π right-to-left). Other LaTeX names, such as \theta, are drawn as their symbol. 2D functions use those tick values (sin peaks at ½π when π is on X and a tick is labelled 0.5).">
       <label className="field"><span>Tick labels as</span><input aria-label="Tick unit" placeholder="pi, \pi or \theta" value={unit} onChange={e=>setUnit(e.target.value)} onBlur={commitUnit} onKeyDown={e=>{if(e.key==='Enter')(e.target as HTMLInputElement).blur();}} /></label>
     </Tooltip>
@@ -74,7 +74,7 @@ export function AxesConstructions({s}:{s:ShapeInstance}){
     {Array.from({length:count},(_,i)=><div className="axis-coordinates" key={i}><span>{kind==='vector'?(i?'End':'Start'):`P${i+1}`}</span>{keys.map((k,j)=><label key={k}><span>{k.toUpperCase()}</span><input aria-label={`P${i+1} ${k.toUpperCase()}`} value={rows[i][j]} onChange={e=>setRows(rows.map((r,n)=>n===i?r.map((v,m)=>m===j?e.target.value:v):r))} /></label>)}</div>)}
     {(kind==='line'||kind==='vector')&&<label className="check"><input type="checkbox" checked={dashed} onChange={e=>setDashed(e.target.checked)} />Dashed</label>}
     <button className="btn primary wide" onClick={()=>run(()=>{const values=rows.slice(0,count).map((r,i)=>({x:parseAxisNumber(r[0],`P${i+1} X`),y:parseAxisNumber(r[1],`P${i+1} Y`),z:a.dimension===3?parseAxisNumber(r[2],`P${i+1} Z`):0}));addAxisItem(s.id,kind,values,{name,showCoordinates:coords,coordinatePosition:position,dashed});useStore.setState({axesTool:null});})}>Add {kind} by coordinates</button>
-    <EquationEditor s={s} />
+    {a.dimension!==1&&<EquationEditor s={s} />}
     {a.dimension===2&&<FunctionEditor s={s} />}
     <Tooltip tip="Deleting a point also removes attached lines, vectors and planes. Undo restores them.">
       <div className="group-title">Points <small>{a.points.length}</small></div>
@@ -84,7 +84,7 @@ export function AxesConstructions({s}:{s:ShapeInstance}){
     {a.planes.length>0&&<><div className="group-title">Planes</div>{a.planes.map(p=><div key={p.id} className="con-row"><span>{p.points.map(id=>a.points.find(q=>q.id===id)?.name).join(' · ')}</span><button className="icon-btn danger" aria-label="Delete axes plane" onClick={()=>patch({planes:a.planes.filter(q=>q.id!==p.id)})}>✕</button></div>)}</>}
   </div>;
 }
-function AxisPointEditor({p,dimension,onSave}:{p:AxisPoint;dimension:2|3;onSave:(p:Partial<AxisPoint>)=>void}){
+function AxisPointEditor({p,dimension,onSave}:{p:AxisPoint;dimension:1|2|3;onSave:(p:Partial<AxisPoint>)=>void}){
  const [name,setName]=useState(p.name),[at,setAt]=useState([String(p.at.x),String(p.at.y),String(p.at.z)]),[show,setShow]=useState(p.showName),[coords,setCoords]=useState(p.showCoordinates),[pos,setPos]=useState(p.coordinatePosition),[error,setError]=useState('');
  useEffect(()=>{setName(p.name);setAt([String(p.at.x),String(p.at.y),String(p.at.z)]);setShow(p.showName);setCoords(p.showCoordinates);setPos(p.coordinatePosition);},[p]);
  return <div><label className="field"><span>Point name</span><input value={name} onChange={e=>setName(e.target.value)} /></label><div className="axis-coordinates">{AXIS_KEYS.slice(0,dimension).map((k,i)=><label key={k}><span>{k.toUpperCase()}</span><input value={at[i]} onChange={e=>setAt(at.map((v,j)=>i===j?e.target.value:v))} /></label>)}</div><label className="check"><input type="checkbox" checked={show} onChange={e=>setShow(e.target.checked)} />Show name</label><label className="check"><input type="checkbox" checked={coords} onChange={e=>setCoords(e.target.checked)} />Show coordinates</label><select aria-label="Point coordinate position" value={pos} onChange={e=>setPos(e.target.value as 'beside'|'below')}><option value="beside">Beside</option><option value="below">Below</option></select>{error&&<div className="warn">{error}</div>}<button className="btn ghost wide" onClick={()=>{try{const value:AxisCoord={x:parseAxisNumber(at[0]),y:parseAxisNumber(at[1]),z:dimension===3?parseAxisNumber(at[2]):0};setError('');onSave({name:name.trim(),at:value,showName:show,showCoordinates:coords,coordinatePosition:pos});}catch(e){setError((e as Error).message);}}}>Update point</button></div>;

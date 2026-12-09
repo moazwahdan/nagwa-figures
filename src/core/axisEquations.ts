@@ -15,7 +15,7 @@ export function planePolygon(normal:AxisCoord,constant:number,params:Record<stri
  const c={x:points.reduce((s,p)=>s+p.x,0)/points.length,y:points.reduce((s,p)=>s+p.y,0)/points.length,z:points.reduce((s,p)=>s+p.z,0)/points.length};
  const u=sub(points[0],c),v=cross(n,u);return points.sort((a,b)=>Math.atan2(dot(sub(a,c),v),dot(sub(a,c),u))-Math.atan2(dot(sub(b,c),v),dot(sub(b,c),u)));
 }
-export function equationGeometry(e:AxisEquation,params:Record<string,number>,dimension:2|3):AxisCoord[]|null{
+export function equationGeometry(e:AxisEquation,params:Record<string,number>,dimension:1|2|3):AxisCoord[]|null{
  if(e.kind==='plane'){const p=planePolygon(e.normal,e.constant,params);return p.length>=3?p:null;}
  return e.kind==='vector'?[e.origin,add(e.origin,e.direction)]:clipAxisLine(e.origin,add(e.origin,e.direction),params,dimension);
 }

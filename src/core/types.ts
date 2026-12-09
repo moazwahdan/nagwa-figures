@@ -256,7 +256,7 @@ export type AxisKey = 'x' | 'y' | 'z';
 /** Geometric gap between ticks (`spacing`) and the number written on each tick (`steps`). */
 export interface AxisTickScale { spacing: number; steps: number }
 export interface AxesSettings {
-  dimension:2|3; grid:boolean; numbers:boolean; step:number; showZero?:boolean;
+  dimension:1|2|3; grid:boolean; numbers:boolean; step:number; showZero?:boolean;
   /** Arabic image only: write negative numbers with the sign after the digits (٥−) instead of before (−٥). Defaults on. */
   minusRight?:boolean;
   /** Optional unit drawn after each tick number. `pi` / `\pi` render as π; other LaTeX names render as their symbol. Empty = plain numbers. */

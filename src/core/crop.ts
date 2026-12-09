@@ -142,7 +142,7 @@ function addAxesInk(add: (x: number, y: number) => void, data: SceneData, s: Sha
     if (n < -1e-8) return lang === 'ar' ? body + '−' : '-' + body;
     return body;
   };
-  const coord = (p: AxisCoord) => '(' + [p.x, p.y, ...(a.dimension === 3 ? [p.z] : [])].map(number).join(lang === 'ar' ? '، ' : ', ') + ')';
+  const coord = (p: AxisCoord) => '(' + [p.x, ...(a.dimension > 1 ? [p.y] : []), ...(a.dimension === 3 ? [p.z] : [])].map(number).join(lang === 'ar' ? '، ' : ', ') + ')';
   const zero = { x: 0, y: 0, z: 0 };
   const arrowLen = stroke * ARROW_TO_STROKE * HEAD_LEN, extra = arrowLen + stroke * 3;
   const nScale = axisNumberSize(a);
